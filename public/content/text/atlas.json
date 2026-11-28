@@ -1,0 +1,893 @@
+{
+ "source": "tools/oracle/bake_text.py (pygame 1.9.1 + SDL_ttf 2.0.9 under Wine)",
+ "width": 704,
+ "height": 931,
+ "heights": {
+  "8": 9,
+  "10": 11,
+  "12": 13,
+  "16": 17,
+  "20": 21,
+  "24": 25,
+  "32": 33,
+  "72": 73,
+  "78": 79
+ },
+ "entries": [
+  {
+   "size": 16,
+   "text": "",
+   "aa": 1,
+   "fg": [
+    255,
+    255,
+    255
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 0,
+   "w": 1,
+   "h": 17,
+   "mode": "key",
+   "sha1": "46fe3f0a75b18d406d86aca0ed37bb706ed8246b"
+  },
+  {
+   "size": 20,
+   "text": "help",
+   "aa": 0,
+   "fg": [
+    25,
+    25,
+    128
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 17,
+   "w": 83,
+   "h": 21,
+   "mode": "key",
+   "sha1": "a0d3094932d67d40c491443c12c7dabb3f5cde3d"
+  },
+  {
+   "size": 16,
+   "text": "                         move: arrow",
+   "aa": 1,
+   "fg": [
+    128,
+    128,
+    128
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 38,
+   "w": 576,
+   "h": 17,
+   "mode": "alpha",
+   "sha1": "fd5f795ff8e22e67660f8834ad6a812ea10a2fe7"
+  },
+  {
+   "size": 16,
+   "text": "                                keys",
+   "aa": 1,
+   "fg": [
+    128,
+    128,
+    128
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 55,
+   "w": 576,
+   "h": 17,
+   "mode": "alpha",
+   "sha1": "360726ecb5731d88ffe83b9124a1411ab0e48329"
+  },
+  {
+   "size": 16,
+   "text": "                         jump: z    ",
+   "aa": 1,
+   "fg": [
+    128,
+    128,
+    128
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 72,
+   "w": 576,
+   "h": 17,
+   "mode": "alpha",
+   "sha1": "bd5d94b3aeef9065c98cab11e74ce6774b1c9b8b"
+  },
+  {
+   "size": 16,
+   "text": "                         pause: enter ",
+   "aa": 1,
+   "fg": [
+    128,
+    128,
+    128
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 89,
+   "w": 608,
+   "h": 17,
+   "mode": "alpha",
+   "sha1": "f07c5c5db9ff2881d610b5d6a74ae00079d782e7"
+  },
+  {
+   "size": 16,
+   "text": "                         quit: esc  ",
+   "aa": 1,
+   "fg": [
+    128,
+    128,
+    128
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 106,
+   "w": 576,
+   "h": 17,
+   "mode": "alpha",
+   "sha1": "b3153e4785bcfd851ed1fc48c264187e6269ffd7"
+  },
+  {
+   "size": 20,
+   "text": "credits",
+   "aa": 0,
+   "fg": [
+    25,
+    25,
+    128
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 123,
+   "w": 146,
+   "h": 21,
+   "mode": "key",
+   "sha1": "1facd090d4e3c7975440e8c4f2e33812198c2c99"
+  },
+  {
+   "size": 16,
+   "text": "for mawia                        ",
+   "aa": 1,
+   "fg": [
+    128,
+    128,
+    128
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 144,
+   "w": 528,
+   "h": 17,
+   "mode": "alpha",
+   "sha1": "b26278b57bf4ff45599ac8cafc717010643557fc"
+  },
+  {
+   "size": 16,
+   "text": "by quisseh                       ",
+   "aa": 1,
+   "fg": [
+    128,
+    128,
+    128
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 161,
+   "w": 528,
+   "h": 17,
+   "mode": "alpha",
+   "sha1": "b23ec75a4fbe2fe063e12d44cd76b29bfb6b063b"
+  },
+  {
+   "size": 16,
+   "text": "<3                               ",
+   "aa": 1,
+   "fg": [
+    128,
+    128,
+    128
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 178,
+   "w": 528,
+   "h": 17,
+   "mode": "alpha",
+   "sha1": "fda3488840868163bbe226405177f9024e5ff97f"
+  },
+  {
+   "size": 16,
+   "text": "quisseh built mawia a house",
+   "aa": 1,
+   "fg": [
+    255,
+    255,
+    255
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 195,
+   "w": 432,
+   "h": 17,
+   "mode": "alpha",
+   "sha1": "204db1403ac0bce974c3d10357cfa4c65cb552c9"
+  },
+  {
+   "size": 16,
+   "text": "because he loves her",
+   "aa": 1,
+   "fg": [
+    255,
+    255,
+    255
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 212,
+   "w": 320,
+   "h": 17,
+   "mode": "alpha",
+   "sha1": "f3cdca38a88aa949e7fa52f5da47dfe06e76884e"
+  },
+  {
+   "size": 16,
+   "text": "he also wrote her a card",
+   "aa": 1,
+   "fg": [
+    255,
+    255,
+    255
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 229,
+   "w": 384,
+   "h": 17,
+   "mode": "alpha",
+   "sha1": "fa75b5e4eac0427b26d1081ac363dc2f3edc8e7d"
+  },
+  {
+   "size": 16,
+   "text": "quisseh suffers from",
+   "aa": 1,
+   "fg": [
+    255,
+    255,
+    255
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 246,
+   "w": 320,
+   "h": 17,
+   "mode": "alpha",
+   "sha1": "dc3657ceeb8827c7824039999f624a6e26c5f851"
+  },
+  {
+   "size": 16,
+   "text": "gastrointestinal issues",
+   "aa": 1,
+   "fg": [
+    255,
+    255,
+    255
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 263,
+   "w": 368,
+   "h": 17,
+   "mode": "alpha",
+   "sha1": "7db47b22f125ef018d6d0e649cbb17ec7f77dc7f"
+  },
+  {
+   "size": 16,
+   "text": "his tummy hurts too much",
+   "aa": 1,
+   "fg": [
+    255,
+    255,
+    255
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 280,
+   "w": 384,
+   "h": 17,
+   "mode": "alpha",
+   "sha1": "3836438a0d05e0b4d4795640263e60d6057e9ef4"
+  },
+  {
+   "size": 16,
+   "text": "to bring mawia her card",
+   "aa": 1,
+   "fg": [
+    255,
+    255,
+    255
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 297,
+   "w": 368,
+   "h": 17,
+   "mode": "alpha",
+   "sha1": "482fbfc0de9a880f90b418ec8b97a8976fa397b5"
+  },
+  {
+   "size": 16,
+   "text": "he is currently in the attic",
+   "aa": 1,
+   "fg": [
+    255,
+    255,
+    255
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 314,
+   "w": 448,
+   "h": 17,
+   "mode": "alpha",
+   "sha1": "497d31bf86b80bfe2d62f05ed96a2f8f294efa42"
+  },
+  {
+   "size": 16,
+   "text": "of the house",
+   "aa": 1,
+   "fg": [
+    255,
+    255,
+    255
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 331,
+   "w": 192,
+   "h": 17,
+   "mode": "alpha",
+   "sha1": "29b8185451c7ec630ccecd62159b6f0a284902a6"
+  },
+  {
+   "size": 16,
+   "text": "mawia must climb to the attic",
+   "aa": 1,
+   "fg": [
+    255,
+    255,
+    255
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 348,
+   "w": 464,
+   "h": 17,
+   "mode": "alpha",
+   "sha1": "195e094e8943c2af3787e06e19b59b4886b32784"
+  },
+  {
+   "size": 16,
+   "text": "to receive her card",
+   "aa": 1,
+   "fg": [
+    255,
+    255,
+    255
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 365,
+   "w": 304,
+   "h": 17,
+   "mode": "alpha",
+   "sha1": "e558e92f15b880a4909efab9a3b02bc517fa5e86"
+  },
+  {
+   "size": 16,
+   "text": "the sight of mawia and her",
+   "aa": 1,
+   "fg": [
+    255,
+    255,
+    255
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 382,
+   "w": 416,
+   "h": 17,
+   "mode": "alpha",
+   "sha1": "883fb93de54bc0dfe84633c9fc0fee149e7bcb68"
+  },
+  {
+   "size": 16,
+   "text": "beautiful face alleviated",
+   "aa": 1,
+   "fg": [
+    255,
+    255,
+    255
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 399,
+   "w": 400,
+   "h": 17,
+   "mode": "alpha",
+   "sha1": "331f9bcc32cdab306f78458ab91503af11e40f0e"
+  },
+  {
+   "size": 16,
+   "text": "his gastrointestinal discomfort",
+   "aa": 1,
+   "fg": [
+    255,
+    255,
+    255
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 416,
+   "w": 496,
+   "h": 17,
+   "mode": "alpha",
+   "sha1": "30c896cce12da03038545edae06478ec1b2e98a1"
+  },
+  {
+   "size": 16,
+   "text": "quisseh finds the strength",
+   "aa": 1,
+   "fg": [
+    255,
+    255,
+    255
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 433,
+   "w": 416,
+   "h": 17,
+   "mode": "alpha",
+   "sha1": "a6ebf941130702e7b514832aa536b9c2b11f5c56"
+  },
+  {
+   "size": 16,
+   "text": "to hand mawia her card",
+   "aa": 1,
+   "fg": [
+    255,
+    255,
+    255
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 450,
+   "w": 352,
+   "h": 17,
+   "mode": "alpha",
+   "sha1": "d6caa8139f4091640deefe415bf99aeeaea3be7b"
+  },
+  {
+   "size": 16,
+   "text": "it reads..",
+   "aa": 1,
+   "fg": [
+    255,
+    255,
+    255
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 467,
+   "w": 160,
+   "h": 17,
+   "mode": "alpha",
+   "sha1": "e3e5e98b4ea83d26be2cb31d172c13baf3167331"
+  },
+  {
+   "size": 16,
+   "text": "Thank you, Mawia!          ",
+   "aa": 1,
+   "fg": [
+    255,
+    255,
+    255
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 484,
+   "w": 432,
+   "h": 17,
+   "mode": "alpha",
+   "sha1": "4dbe7e2d048d9f16f4c3cf274a0f3b52635c59e6"
+  },
+  {
+   "size": 16,
+   "text": "But your card is in another",
+   "aa": 1,
+   "fg": [
+    255,
+    255,
+    255
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 501,
+   "w": 432,
+   "h": 17,
+   "mode": "alpha",
+   "sha1": "a7b98aecda13b3f164fae880eddba3fba20f7c07"
+  },
+  {
+   "size": 16,
+   "text": "house!                     ",
+   "aa": 1,
+   "fg": [
+    255,
+    255,
+    255
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 518,
+   "w": 432,
+   "h": 17,
+   "mode": "alpha",
+   "sha1": "e5184ed7d7d8cbbc6de7cb996248de131d2dd0a2"
+  },
+  {
+   "size": 16,
+   "text": ";)",
+   "aa": 1,
+   "fg": [
+    255,
+    255,
+    255
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 535,
+   "w": 32,
+   "h": 17,
+   "mode": "alpha",
+   "sha1": "560ea7dae9f6342e5c1af387387407f57ad103bc"
+  },
+  {
+   "size": 16,
+   "text": "start",
+   "aa": 1,
+   "fg": [
+    0,
+    0,
+    0
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 552,
+   "w": 80,
+   "h": 17,
+   "mode": "alpha",
+   "sha1": "19df16a7280fd34418b362f940df028177bde25b"
+  },
+  {
+   "size": 16,
+   "text": "start",
+   "aa": 1,
+   "fg": [
+    128,
+    128,
+    128
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 569,
+   "w": 80,
+   "h": 17,
+   "mode": "alpha",
+   "sha1": "96dd8725cf3a8278571a782914b5da351e84f0ad"
+  },
+  {
+   "size": 16,
+   "text": "start",
+   "aa": 1,
+   "fg": [
+    25,
+    25,
+    128
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 586,
+   "w": 80,
+   "h": 17,
+   "mode": "alpha",
+   "sha1": "c5540d45a0d909521d2cfcfcae06779e38232a03"
+  },
+  {
+   "size": 16,
+   "text": "help",
+   "aa": 1,
+   "fg": [
+    0,
+    0,
+    0
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 603,
+   "w": 64,
+   "h": 17,
+   "mode": "alpha",
+   "sha1": "50eae32ea3de184b5d4346fc2c806e1374fd78c5"
+  },
+  {
+   "size": 16,
+   "text": "help",
+   "aa": 1,
+   "fg": [
+    128,
+    128,
+    128
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 620,
+   "w": 64,
+   "h": 17,
+   "mode": "alpha",
+   "sha1": "3f207d3882a4f5c977af122279c2fc36ce64edbc"
+  },
+  {
+   "size": 16,
+   "text": "help",
+   "aa": 1,
+   "fg": [
+    25,
+    25,
+    128
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 637,
+   "w": 64,
+   "h": 17,
+   "mode": "alpha",
+   "sha1": "a7a55fb7743f56b5906865d7edc8af51c1d7cfe9"
+  },
+  {
+   "size": 16,
+   "text": "credits",
+   "aa": 1,
+   "fg": [
+    0,
+    0,
+    0
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 654,
+   "w": 112,
+   "h": 17,
+   "mode": "alpha",
+   "sha1": "faf4e69ef86e9019a1622185bbac7cc3305f1bfa"
+  },
+  {
+   "size": 16,
+   "text": "credits",
+   "aa": 1,
+   "fg": [
+    128,
+    128,
+    128
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 671,
+   "w": 112,
+   "h": 17,
+   "mode": "alpha",
+   "sha1": "6d7b22565f4c552f924f5496e3051644f235b695"
+  },
+  {
+   "size": 16,
+   "text": "credits",
+   "aa": 1,
+   "fg": [
+    25,
+    25,
+    128
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 688,
+   "w": 112,
+   "h": 17,
+   "mode": "alpha",
+   "sha1": "21a373f408427153cf69afc18bbaae7757bb435f"
+  },
+  {
+   "size": 16,
+   "text": "quit",
+   "aa": 1,
+   "fg": [
+    0,
+    0,
+    0
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 705,
+   "w": 64,
+   "h": 17,
+   "mode": "alpha",
+   "sha1": "5724d822b487b594bc4f1a3233366e9491edfff3"
+  },
+  {
+   "size": 16,
+   "text": "quit",
+   "aa": 1,
+   "fg": [
+    128,
+    128,
+    128
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 722,
+   "w": 64,
+   "h": 17,
+   "mode": "alpha",
+   "sha1": "e0859e9fae4fc25ee01919eaa077784caa37a3d4"
+  },
+  {
+   "size": 16,
+   "text": "quit",
+   "aa": 1,
+   "fg": [
+    25,
+    25,
+    128
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 739,
+   "w": 64,
+   "h": 17,
+   "mode": "alpha",
+   "sha1": "c879b58d5a8f4c60c23e1f67a7741a4961d7f3b8"
+  },
+  {
+   "size": 16,
+   "text": "                   PAUSED                   ",
+   "aa": 1,
+   "fg": [
+    255,
+    255,
+    255
+   ],
+   "bg": [
+    25,
+    25,
+    128
+   ],
+   "x": 0,
+   "y": 756,
+   "w": 704,
+   "h": 17,
+   "mode": "opaque",
+   "sha1": "e8f34fc32d916856ee6aadfb4364abf9cb81d83d"
+  },
+  {
+   "size": 16,
+   "text": "     quisseh is very happy to see mawia     ",
+   "aa": 1,
+   "fg": [
+    255,
+    255,
+    255
+   ],
+   "bg": [
+    25,
+    25,
+    128
+   ],
+   "x": 0,
+   "y": 773,
+   "w": 704,
+   "h": 17,
+   "mode": "opaque",
+   "sha1": "a84c7f2cb22bad57ce87978073891a5792c2e23d"
+  },
+  {
+   "size": 24,
+   "text": "quisseh",
+   "aa": 0,
+   "fg": [
+    25,
+    25,
+    128
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 790,
+   "w": 168,
+   "h": 25,
+   "mode": "key",
+   "sha1": "2bf2ff524a9b5d7e5a9abe4edce3158edb5a21bd"
+  },
+  {
+   "size": 72,
+   "text": "&",
+   "aa": 0,
+   "fg": [
+    25,
+    25,
+    128
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 815,
+   "w": 72,
+   "h": 73,
+   "mode": "key",
+   "sha1": "e8c50c5814d1422161e1465ce62b81222d56ca13"
+  },
+  {
+   "size": 24,
+   "text": "mawia",
+   "aa": 0,
+   "fg": [
+    25,
+    25,
+    128
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 888,
+   "w": 120,
+   "h": 25,
+   "mode": "key",
+   "sha1": "9bc1ffd4ae7255b7a489dee7c8b9aaecce232c99"
+  },
+  {
+   "size": 8,
+   "text": "\u00a9 2014 quisseh",
+   "aa": 1,
+   "fg": [
+    25,
+    25,
+    128
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 913,
+   "w": 112,
+   "h": 9,
+   "mode": "alpha",
+   "sha1": "6d849f08daf8d8fce00500ed7e4c8e9017dcb7aa"
+  },
+  {
+   "size": 8,
+   "text": "version 1.3",
+   "aa": 1,
+   "fg": [
+    25,
+    25,
+    128
+   ],
+   "bg": null,
+   "x": 0,
+   "y": 922,
+   "w": 88,
+   "h": 9,
+   "mode": "alpha",
+   "sha1": "84d7444213ca3f2cd88cc29f088b3b79c8bcdb82"
+  }
+ ]
+}

@@ -179,6 +179,43 @@ blend = {'src_masks': src_masks, 'dst_masks': list(screen.get_masks()),
 log('blend:', blend)
 dump('blend.json', blend)
 
+# ----------------------------------------------------------- alphablit ----
+# pygame_AlphaBlit: destination ARGB + SRCALPHA (a convert_alpha() surface, as
+# the cutscene images are). Destination pixel (x,y) = (y, y, 255-y, dA).
+# Source kinds: per-pixel alpha (x, x, 255-x, sA) for every sA; real Solid and
+# Shaded text. Output: sha1 of tostring(dst, 'RGBA') after each blit, chained.
+t0 = time.time()
+DAS = [0, 1, 77, 128, 254, 255]
+FONT = os.path.join(CONTENT, 'font.ttf')
+solid = pygame.font.Font(FONT, 20).render('help', 0, (25, 25, 128))
+shaded = pygame.font.Font(FONT, 16).render('                   PAUSED                   ', 1, (255, 255, 255), (25, 25, 128))
+empty = pygame.font.Font(FONT, 16).render('', 1, (255, 255, 255))
+ab = {'note': 'dst (y,y,255-y,dA) convert_alpha 256x256; src blitted at (0,0); chain = sha1 over per-blit sha1 hex',
+      'dAs': DAS, 'per_pixel': {}, 'text': {},
+      'text_rgba_sha1': {'solid': hashlib.sha1(pygame.image.tostring(solid, 'RGBA')).hexdigest(),
+                         'shaded': hashlib.sha1(pygame.image.tostring(shaded, 'RGBA')).hexdigest(),
+                         'empty': hashlib.sha1(pygame.image.tostring(empty, 'RGBA')).hexdigest()}}
+srcs = []
+for sA in range(256):
+    srcs.append(pygame.image.fromstring(''.join(src_rgb[i:i + 3] + CHR[sA] for i in range(0, len(src_rgb), 3)),
+                                        (256, 256), 'RGBA').convert_alpha())
+dst_rgb_str = ''.join(dst_rgb)
+for dA in DAS:
+    dstr = ''.join(dst_rgb_str[i:i + 3] + CHR[dA] for i in range(0, len(dst_rgb_str), 3))
+    chain = hashlib.sha1()
+    for sA in range(256):
+        d = pygame.image.fromstring(dstr, (256, 256), 'RGBA').convert_alpha()
+        d.blit(srcs[sA], (0, 0))
+        chain.update(hashlib.sha1(pygame.image.tostring(d, 'RGBA')).hexdigest())
+    ab['per_pixel'][str(dA)] = chain.hexdigest()
+    for name, s in (('solid', solid), ('shaded', shaded), ('empty', empty)):
+        d = pygame.image.fromstring(dstr, (256, 256), 'RGBA').convert_alpha()
+        d.blit(s, (3, 5))
+        ab['text']['%s_%d' % (name, dA)] = hashlib.sha1(pygame.image.tostring(d, 'RGBA')).hexdigest()
+ab['seconds'] = round(time.time() - t0, 1)
+log('alphablit:', ab['seconds'], 's')
+dump('alphablit.json', ab)
+
 # -------------------------------------------------------------- images ----
 blob = open(os.path.join(OUT, 'images.rgba'), 'wb')
 off = 0
