@@ -1,7 +1,9 @@
 // Preloads every asset before the gate opens (PLAN.md Phase 5: no load hitches).
 import { decode } from 'fast-png';
 import { TextAtlas, type AtlasJson } from '../engine/font.ts';
+import { loadConvertAlpha } from '../engine/image.ts';
 import type { AssetSource } from '../engine/pg.ts';
+import type { Surface } from '../engine/surface.ts';
 
 export const PNG_FILES = [
   'clear.png', 'credits.png', 'cutscene.png', 'green.png', 'grey.png', 'heart.png', 'help.png',
@@ -23,6 +25,7 @@ export class BrowserAssets implements AssetSource {
   private constructor(
     private readonly files: Map<string, Uint8Array>,
     readonly atlas: TextAtlas,
+    private readonly surfaces: Map<string, Surface>,
   ) {}
 
   static async load(base = './content/'): Promise<BrowserAssets> {
@@ -36,7 +39,17 @@ export class BrowserAssets implements AssetSource {
     if (png.channels !== 4 || png.depth !== 8) throw new Error('atlas.png must be 8-bit RGBA');
     const files = new Map<string, Uint8Array>();
     names.forEach((n, i) => files.set(n, bytes[i]));
-    return new BrowserAssets(files, new TextAtlas(json, png.data as Uint8Array));
+    // Decode every PNG now, before the gate opens, so no launch decodes in a frame.
+    const surfaces = new Map<string, Surface>();
+    for (const n of PNG_FILES) surfaces.set(n, loadConvertAlpha(files.get(n)!));
+    return new BrowserAssets(files, new TextAtlas(json, png.data as Uint8Array), surfaces);
+  }
+
+  /** The shared decoded image (never modified; image.load hands out copies). A missing file throws. */
+  decoded(name: string): Surface {
+    const s = this.surfaces.get(name);
+    if (!s) throw new Error(`No such file: ${name}`);
+    return s;
   }
 
   /** A missing file throws, like a failed open (lvl19.png → ending()). */

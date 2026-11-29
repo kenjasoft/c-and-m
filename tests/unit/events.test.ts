@@ -44,6 +44,13 @@ describe('event model (FINDINGS.md "Input")', () => {
     vc.now = 1;
     expect(ev.get().length).toBe(127);
   });
+  it('SDLK_UNKNOWN (0) has no state and is never dropped (SDL_keyboard.c:499)', () => {
+    const { vc, ev } = setup();
+    ev.loadReplay([{ t: 1, type: 'down', key: 0 }, { t: 1, type: 'down', key: 0 }, { t: 1, type: 'up', key: 0 }, { t: 1, type: 'up', key: 0 }]);
+    vc.now = 1;
+    expect(ev.get()).toEqual([{ type: KEYDOWN, key: 0 }, { type: KEYDOWN, key: 0 }, { type: KEYUP, key: 0 }, { type: KEYUP, key: 0 }]);
+    expect(ev.get_pressed()[0]).toBe(0);
+  });
   it('wait() polls every 10 ms', () => {
     const { vc, ev } = setup();
     ev.loadReplay([{ t: 25, type: 'down', key: 'p' }]);

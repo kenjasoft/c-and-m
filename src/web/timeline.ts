@@ -1,0 +1,65 @@
+// Maps real time (performance.now / Event.timeStamp, ms) to the game's virtual
+// clock (PLAN.md Phase 5 "Runner"). No DOM access, so it is unit-tested in Node.
+//   - Each animation frame advances virtual time by the real time elapsed.
+//   - At most 4 game ticks (4 × 16 ms) run per animation frame; the rest of a
+//     long gap is dropped, so a stall never causes a catch-up spiral.
+//   - While the tab is hidden, virtual time does not run (pause() / resume()).
+//   - An input event gets the virtual time at which it really happened, so a
+//     catch-up batch delivers it at the correct pump.
+
+/** pygame 1.9.1 Clock.tick(60) period (FINDINGS.md "Timing"). */
+export const TICK_MS = 16;
+export const MAX_TICKS_PER_FRAME = 4;
+export const MAX_STEP_MS = TICK_MS * MAX_TICKS_PER_FRAME;
+
+export class Timeline {
+  /** Virtual time (ms, fractional) reached by the last advance(). */
+  vt = 0;
+  /** The real time that corresponds to `vt`. */
+  private lastReal = 0;
+  /** The last virtual time handed to an input event (stamps never go backwards). */
+  private lastStamp = 0;
+  /** Real milliseconds dropped by the per-frame cap (for the dev overlay). */
+  dropped = 0;
+
+  /** Start at virtual time 0 at real time `now`. */
+  reset(now: number): void {
+    this.vt = 0;
+    this.lastReal = now;
+    this.lastStamp = 0;
+    this.dropped = 0;
+  }
+
+  /** Re-anchor the real clock without moving virtual time (tab shown again). */
+  resync(now: number): void {
+    this.lastReal = now;
+  }
+
+  /** An animation frame at real time `now`: returns the integer virtual time to run to. */
+  advance(now: number): number {
+    let dt = now - this.lastReal;
+    this.lastReal = now;
+    if (dt < 0) dt = 0;
+    if (dt > MAX_STEP_MS) {
+      this.dropped += dt - MAX_STEP_MS;
+      dt = MAX_STEP_MS;
+    }
+    this.vt += dt;
+    return Math.floor(this.vt);
+  }
+
+  /**
+   * The integer virtual time of an input event that happened at real time
+   * `timeStamp`. It lies between the current `vt` and the virtual time the next
+   * advance() can reach, so the next frame always sees it.
+   */
+  stamp(timeStamp: number): number {
+    let since = timeStamp - this.lastReal;
+    if (!(since > 0)) since = 0; // also catches NaN
+    if (since > MAX_STEP_MS) since = MAX_STEP_MS;
+    let t = Math.floor(this.vt + since);
+    if (t < this.lastStamp) t = this.lastStamp;
+    this.lastStamp = t;
+    return t;
+  }
+}

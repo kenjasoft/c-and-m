@@ -12,6 +12,11 @@ import { Clock, VirtualClock, wait, type Blocking } from './time.ts';
 export interface AssetSource {
   file(name: string): Uint8Array;
   readonly atlas: TextAtlas;
+  /**
+   * Optional performance cache shared by every launch: loadConvertAlpha(file(name)),
+   * decoded once. The returned surface is never modified (image.load hands out copies).
+   */
+  decoded?(name: string): Surface;
 }
 
 /** pygame.error. */
@@ -99,7 +104,7 @@ export class PG {
       if (!s) {
         // IMG_Load failure (missing file, bad data) → pygame.error (image.c).
         try {
-          s = loadConvertAlpha(this.assets.file(name));
+          s = this.assets.decoded ? this.assets.decoded(name) : loadConvertAlpha(this.assets.file(name));
         } catch (e) {
           throw new PygameError(`Couldn't open ${path}: ${(e as Error).message}`);
         }

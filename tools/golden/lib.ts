@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import type { ReplayEvent } from '../../src/engine/events.ts';
 import { REPLAYS_DIR, type Scenario } from '../../tests/golden/runner.ts';
 
-export type Key = 'return' | 'escape' | 'space' | 'p' | 'x' | 'z' | 'up' | 'down' | 'left' | 'right' | 'kp_enter';
+export type Key = 'return' | 'escape' | 'space' | 'p' | 'x' | 'z' | 'up' | 'down' | 'left' | 'right' | 'kp_enter' | number; // number: an SDLKey
 
 export class Events {
   readonly list: ReplayEvent[] = [];

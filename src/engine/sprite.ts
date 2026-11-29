@@ -45,27 +45,30 @@ export class Sprite {
   }
 }
 
-/** sprite.py OrderedUpdates(RenderUpdates(Group(AbstractGroup))). */
+/**
+ * sprite.py OrderedUpdates(RenderUpdates(Group(AbstractGroup))).
+ * pygame keeps `spritedict` plus `_spritelist` (append on add, list.remove on
+ * remove). A sprite is added only when it is not yet a member, so the list is
+ * always the members in insertion order: exactly the key order of an
+ * insertion-ordered Map. The port keeps only the Map, so a removal is O(1)
+ * instead of O(n) (Phase 5 performance: clear_sprites on a 700-tile level).
+ */
 export class OrderedUpdates implements Iterable<Sprite> {
   private readonly spritedict = new Map<Sprite, 0>();
-  private readonly _spritelist: Sprite[] = [];
 
   /** OrderedUpdates.sprites(): a copy of the list, in insertion order. */
   sprites(): Sprite[] {
-    return [...this._spritelist];
+    return [...this.spritedict.keys()];
   }
 
   add_internal(sprite: Sprite): void {
+    // A duplicate would append a second list entry in pygame; the game never does it.
+    if (this.spritedict.has(sprite)) throw new Error('OrderedUpdates: duplicate add_internal is not modelled');
     this.spritedict.set(sprite, 0);
-    this._spritelist.push(sprite);
   }
 
   remove_internal(sprite: Sprite): void {
-    if (!this.spritedict.has(sprite)) throw new Error('KeyError: sprite not in group');
-    this.spritedict.delete(sprite);
-    const i = this._spritelist.indexOf(sprite);
-    if (i < 0) throw new Error('ValueError: list.remove(x): x not in list');
-    this._spritelist.splice(i, 1);
+    if (!this.spritedict.delete(sprite)) throw new Error('KeyError: sprite not in group');
   }
 
   has_internal(sprite: Sprite): boolean {
@@ -79,11 +82,11 @@ export class OrderedUpdates implements Iterable<Sprite> {
 
   /** `len(group)`. */
   get length(): number {
-    return this.sprites().length;
+    return this.spritedict.size;
   }
 
   /** `bool(group)` / `not group` (sprite.py __nonzero__). */
   nonzero(): boolean {
-    return this.sprites().length !== 0;
+    return this.spritedict.size !== 0;
   }
 }

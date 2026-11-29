@@ -33,7 +33,7 @@ export type TickObserver = (g: Game, iter: number, rt: Runtime) => void;
 
 export interface SimOptions {
   events: readonly ReplayEvent[];
-  seed?: number;
+  seed?: number | bigint;
   startLevel?: number | null;
   maxVtime: number;
   /** Flip limit, like a scenario's `frames`. */

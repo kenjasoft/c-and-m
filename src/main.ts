@@ -1,151 +1,179 @@
-// Browser entry point. Phase 3 runner: preload, audio gate, rAF loop on a virtual
-// clock, keyboard input, quit/relaunch. Phase 5 hardens it (event timestamps,
-// performance budget, dev recording). Game content reaches the canvas only
-// through putImageData of the presented framebuffer.
+// Browser entry point (PLAN.md Phase 5): preload, audio gate, rAF loop on the
+// virtual clock, keyboard input, quit and relaunch. Game pixels reach the
+// canvas only through Presenter.put (putImageData of the flipped framebuffer).
+import type { RawEvent } from './engine/events.ts';
+import { NullMixer, type MixerBackend } from './engine/mixer.ts';
 import type { Scheduler } from './engine/scheduler.ts';
+import type { E2eApi } from './web/e2e.ts';
 import { Runtime } from './game/runtime.ts';
 import { BrowserAssets, WAV_FILES } from './web/assets.ts';
 import { WebAudioMixer } from './web/audio.ts';
-import { GAME_CODES, sdlKey } from './web/input.ts';
-
-/** At most 4 ticks (16 ms each) per animation frame; extra time is dropped. */
-const MAX_STEP_MS = 64;
-
-const canvas = document.getElementById('screen') as HTMLCanvasElement;
-const hint = document.getElementById('hint') as HTMLElement;
-const ctx2d = canvas.getContext('2d', { alpha: false })!;
-const frameImage = ctx2d.createImageData(640, 480);
-const frame32 = new Uint32Array(frameImage.data.buffer);
+import { GAME_CODES, K_UNKNOWN, sdlKey } from './web/input.ts';
+import { PerfOverlay } from './web/overlay.ts';
+import { Presenter } from './web/presenter.ts';
+import { Recorder } from './web/recorder.ts';
+import { Timeline } from './web/timeline.ts';
 
 type Phase = 'loading' | 'idle' | 'starting' | 'running';
+
+const presenter = new Presenter(document.getElementById('screen') as HTMLCanvasElement);
+const hint = document.getElementById('hint') as HTMLElement;
+const timeline = new Timeline();
+
+// Dev-only options (`npm run dev`, and the Playwright e2e build); none of them
+// exist in the production build.
+const E2E = import.meta.env.MODE === 'e2e';
+const DEV = import.meta.env.DEV || E2E;
+const params = new URLSearchParams(location.search);
+const devStartLevel = DEV && params.has('lvl') ? Number(params.get('lvl')) : null;
+const devSeed = DEV && params.has('seed') ? BigInt(params.get('seed')!) : null;
+const devRecord = DEV && params.get('record') === '1';
+const overlay = DEV && params.get('perf') === '1' ? new PerfOverlay() : null;
+
 let phase: Phase = 'loading';
 let assets: BrowserAssets | null = null;
 let audioCtx: AudioContext | null = null;
-let mixer: WebAudioMixer | null = null;
+let mixer: MixerBackend | null = null;
 let rt: Runtime | null = null;
 let sched: Scheduler | null = null;
-let vt = 0;
-let lastReal = 0;
-let shownFlips = -1;
-/** SDL keys the browser reports as down (for focus-loss KEYUPs, SDL_ResetKeyboard). */
+let recorder: Recorder | null = null;
+let shownFlips = 0;
+let e2e: E2eApi | null = null;
+/** SDL keys the browser reports as down, for the focus-loss KEYUPs (SDL_ResetKeyboard). */
 const held = new Set<number>();
 
-const params = new URLSearchParams(location.search);
-const devStartLevel = import.meta.env.DEV && params.has('lvl') ? Number(params.get('lvl')) : null;
-const devSeed = import.meta.env.DEV && params.has('seed') ? BigInt(params.get('seed')!) : null;
-
 function randomSeed(): bigint {
-  // Python 2.7 seeds from 16 bytes of os.urandom.
+  // Python 2.7 seeds `random` from 16 bytes of os.urandom.
   const w = crypto.getRandomValues(new Uint32Array(4));
   return w.reduce((acc, v) => (acc << 32n) | BigInt(v), 0n);
 }
 
-function putFrame(src: Uint32Array | null): void {
-  if (src) {
-    for (let i = 0; i < src.length; i++) {
-      const p = src[i]; // 0x00RRGGBB → RGBA bytes (little-endian ABGR word)
-      frame32[i] = (0xff000000 | ((p & 0xff) << 16) | (p & 0xff00) | ((p >>> 16) & 0xff)) >>> 0;
-    }
-  } else {
-    frame32.fill(0xff000000);
-  }
-  ctx2d.putImageData(frameImage, 0, 0);
-}
-
 function showIdle(): void {
-  putFrame(null);
+  presenter.put(null);
   hint.hidden = false;
   phase = 'idle';
 }
 
-function stopGame(): void {
+function download(name: string, text: string): void {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/** The program ended (quit, sys.exit, or an uncaught exception): silence, black canvas, hint. */
+function quit(): void {
   mixer?.stopAll();
+  if (recorder) {
+    download(recorder.fileName(), recorder.toJSON());
+    recorder = null;
+  }
   rt = null;
   sched = null;
+  held.clear();
   showIdle();
 }
 
+async function createMixer(ctx: AudioContext): Promise<MixerBackend> {
+  try {
+    const wavs = new Map(WAV_FILES.map((n) => [n, assets!.file(n)] as const));
+    return await WebAudioMixer.create(ctx, wavs);
+  } catch (e) {
+    console.error('audio unavailable', e);
+    return new NullMixer();
+  }
+}
+
+/** Gate click or key: start a fresh launch (a new Runtime is a full reset). */
 async function launch(): Promise<void> {
   if (phase !== 'idle' || !assets) return;
   phase = 'starting';
   hint.hidden = true;
   if (!audioCtx) {
-    audioCtx = new AudioContext(); // created inside the user gesture
-    const wavs = new Map(WAV_FILES.map((n) => [n, assets!.file(n)] as const));
-    mixer = await WebAudioMixer.create(audioCtx, wavs);
+    audioCtx = new AudioContext(); // created inside the user gesture, so it may start
+    mixer = await createMixer(audioCtx);
   }
-  await audioCtx.resume();
+  await audioCtx.resume().catch(() => {});
   held.clear();
-  rt = new Runtime(assets, mixer!, { seed: devSeed ?? randomSeed(), startLevel: devStartLevel });
+  const seed = devSeed ?? randomSeed();
+  rt = new Runtime(assets, mixer!, { seed, startLevel: devStartLevel });
+  recorder = devRecord ? new Recorder(seed, devStartLevel, new Date()) : null;
+  e2e?.onLaunch(rt);
   sched = rt.start();
-  vt = 0;
-  shownFlips = -1;
-  lastReal = performance.now();
+  shownFlips = 0;
+  timeline.reset(performance.now());
   phase = 'running';
 }
 
-function tick(now: number): void {
-  requestAnimationFrame(tick);
-  if (phase !== 'running' || !rt || !sched || !mixer) return;
-  let dt = now - lastReal;
-  lastReal = now;
-  if (dt > MAX_STEP_MS) dt = MAX_STEP_MS;
-  if (dt < 0) dt = 0;
-  vt += dt;
-  const target = Math.floor(vt);
-  mixer.beginBatch(target);
+function frame(now: number): void {
+  requestAnimationFrame(frame);
+  if (phase !== 'running' || !rt || !sched) return;
+  const target = timeline.advance(now);
+  const t0 = performance.now();
+  if (mixer instanceof WebAudioMixer) mixer.beginBatch(target);
   let state;
   try {
     state = sched.runUntil(target);
   } catch (e) {
-    // An uncaught Python exception ends the original program too.
+    // An uncaught Python exception ends the original program too (FINDINGS.md "Menu index quirk").
     console.error(e);
-    stopGame();
+    quit();
     return;
   }
-  if (rt.pg.disp.flips !== shownFlips) {
-    shownFlips = rt.pg.disp.flips;
-    putFrame(rt.pg.disp.presented);
-  }
-  if (state !== 'running') stopGame();
+  const flips = rt.pg.disp.flips;
+  if (flips !== shownFlips) presenter.put(rt.pg.disp.presented);
+  overlay?.frame(performance.now() - t0, flips - shownFlips, timeline.dropped);
+  shownFlips = flips;
+  if (state !== 'running') quit();
 }
 
-function post(type: 'down' | 'up', code: string): void {
-  const k = sdlKey(code);
-  if (k === null) return;
-  if (type === 'down') held.add(k);
-  else held.delete(k);
-  rt?.pg.ev.postRaw({ t: Math.floor(vt), type, key: k });
+function post(e: RawEvent): void {
+  rt?.pg.ev.postRaw(e);
+  recorder?.add(e);
 }
 
 window.addEventListener('keydown', (e) => {
   if (GAME_CODES.has(e.code)) e.preventDefault();
-  if (e.repeat) return;
+  if (e.repeat) return; // SDL 1.2 has key repeat off by default
   if (phase === 'idle') {
     void launch();
     return;
   }
-  if (phase === 'running') post('down', e.code);
+  if (phase !== 'running') return;
+  const k = sdlKey(e.code);
+  if (k !== K_UNKNOWN) held.add(k); // SDL never marks SDLK_UNKNOWN as pressed
+  post({ t: timeline.stamp(e.timeStamp), type: 'down', key: k });
 });
+
 window.addEventListener('keyup', (e) => {
   if (GAME_CODES.has(e.code)) e.preventDefault();
-  if (phase === 'running') post('up', e.code);
+  if (phase !== 'running') return;
+  const k = sdlKey(e.code);
+  held.delete(k);
+  post({ t: timeline.stamp(e.timeStamp), type: 'up', key: k });
 });
+
 window.addEventListener('mousedown', () => {
   if (phase === 'idle') void launch();
 });
-window.addEventListener('blur', () => {
-  if (phase !== 'running' || !rt) return;
-  for (const k of held) rt.pg.ev.postRaw({ t: Math.floor(vt), type: 'up', key: k });
+
+window.addEventListener('blur', (e) => {
+  if (phase !== 'running') return;
+  const t = timeline.stamp(e.timeStamp);
+  for (const k of held) post({ t, type: 'up', key: k });
   held.clear();
 });
+
 document.addEventListener('visibilitychange', () => {
-  lastReal = performance.now(); // virtual time does not run while the tab is hidden
+  // Virtual time stands still while the tab is hidden (rAF does not run then).
+  if (!document.hidden) timeline.resync(performance.now());
 });
 
-putFrame(null);
-requestAnimationFrame(tick);
-BrowserAssets.load().then((a) => {
+presenter.put(null);
+requestAnimationFrame(frame);
+const loaded = BrowserAssets.load();
+loaded.then((a) => {
   assets = a;
   showIdle();
 }, (e) => {
@@ -153,3 +181,10 @@ BrowserAssets.load().then((a) => {
   hint.textContent = 'failed to load';
   hint.hidden = false;
 });
+
+if (E2E) {
+  void import('./web/e2e.ts').then(({ makeE2eApi }) => {
+    e2e = makeE2eApi(loaded, presenter, () => ({ phase, flips: shownFlips }));
+    (window as unknown as { __qm: unknown }).__qm = e2e;
+  });
+}

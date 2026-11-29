@@ -127,6 +127,21 @@ const out: Record<string, Scenario> = {};
   out['pause'] = sc('pause guard (frame < -10), pause with Return/P, keys and QUIT inside pause, held key through pause', ev);
 }
 
+// --- Keys the game never names (PLAN.md Phase 5 input) -----------------------
+{
+  // SDLK_UNKNOWN (0) has no key state, so SDL never drops it (SDL_keyboard.c:499):
+  // two DOWNs and two UPs are four events. Inside pause every event wakes
+  // event.wait() and re-flips the banner. 97 = K_a, 311 = K_LSUPER (Windows key).
+  const ev = enterGame(new Events());
+  ev.tap(it(20), 'p', 8); // pause
+  ev.down(it(20) + 100, 0).down(it(20) + 140, 0).up(it(20) + 180, 0).up(it(20) + 220, 0);
+  ev.tap(it(20) + 300, 97).tap(it(20) + 400, 311);
+  ev.tap(it(20) + 600, 'p', 8); // unpause
+  ev.tap(it(60), 0).tap(it(62), 97); // during play: no effect
+  ev.tap(it(80), 'escape', 8).tap(it(80) + 500, 'escape', 8); // to the title, then quit
+  out['pause-other-keys'] = sc('keys the game never names: SDLK_UNKNOWN (stateless, never dropped), a, LSUPER; each wakes the pause', ev);
+}
+
 // --- Levels: basic moves on every level via --start-level --------------------
 for (let lvl = 1; lvl <= 18; lvl++) {
   const ev = enterGame(new Events());

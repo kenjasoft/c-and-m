@@ -19,7 +19,7 @@ import { ROOT } from '../helpers/fixtures.ts';
 export interface RunOptions {
   replay?: readonly ReplayEvent[];
   frames?: number | null;
-  seed?: number;
+  seed?: number | bigint;
   startLevel?: number | null;
   /** Called with the raw RGB of each flip (for dumps on mismatch). */
   onFrame?: (index: number, rgb: Uint8Array) => void;
@@ -45,7 +45,8 @@ export interface RunResult {
 /** A Phase 4 scenario file (tests/fixtures/replays/<name>.json). */
 export interface Scenario {
   description?: string;
-  seed: number;
+  /** A JSON number, or a decimal string for seeds past 2^53 (browser recordings). */
+  seed: number | bigint;
   startLevel: number | null;
   frames: number | null;
   events: ReplayEvent[];
@@ -59,8 +60,14 @@ export function scenarioNames(): string[] {
 }
 
 export function loadScenario(name: string): Scenario {
-  const s = JSON.parse(readFileSync(join(REPLAYS_DIR, `${name}.json`), 'utf8')) as Partial<Scenario>;
-  return { description: s.description, seed: s.seed ?? 0, startLevel: s.startLevel ?? null, frames: s.frames ?? null, events: s.events ?? [] };
+  return parseScenario(readFileSync(join(REPLAYS_DIR, `${name}.json`), 'utf8'));
+}
+
+/** Parse a scenario file's text (also browser `?record=1` downloads). */
+export function parseScenario(text: string): Scenario {
+  const s = JSON.parse(text) as Omit<Partial<Scenario>, 'seed'> & { seed?: number | string };
+  const seed = typeof s.seed === 'string' ? BigInt(s.seed) : s.seed ?? 0;
+  return { description: s.description, seed, startLevel: s.startLevel ?? null, frames: s.frames ?? null, events: s.events ?? [] };
 }
 
 export function runScenario(s: Scenario, extra: Omit<RunOptions, 'replay' | 'frames' | 'seed' | 'startLevel'> = {}): RunResult {

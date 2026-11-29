@@ -2,7 +2,8 @@
 // model as tools/oracle/harness.py; both must change together.
 //   - Raw OS events with t <= now are processed only at a pump.
 //   - A key event updates the key state; it is dropped if it does not change
-//     the state (SDL_keyboard.c:500); it is queued only if its type is allowed
+//     the state (SDL_keyboard.c:500), except SDLK_UNKNOWN (0), which has no
+//     state and is never dropped (SDL_keyboard.c:499); it is queued only if its type is allowed
 //     and the queue holds fewer than 127 events (SDL_events.c:41,267).
 //   - get() = pump + take all; pump(); wait() = loop { pump; take one; else sleep 10 }.
 //   - set_allowed(null): ignore all types, then pump + empty the queue.
@@ -114,8 +115,11 @@ export class EventSystem {
         continue;
       }
       const down = r.type === 'down' ? 1 : 0;
-      if (this.keystate[r.key] === down) continue;
-      this.keystate[r.key] = down;
+      if (r.key !== 0) {
+        // SDL_keyboard.c:499-511: SDLK_UNKNOWN (0) has no state; it is always posted.
+        if (this.keystate[r.key] === down) continue;
+        this.keystate[r.key] = down;
+      }
       this.enqueue({ type: down ? KEYDOWN : KEYUP, key: r.key });
     }
   }

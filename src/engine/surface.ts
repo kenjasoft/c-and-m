@@ -15,6 +15,14 @@ export class Surface {
   readonly h: number;
   readonly px: Uint32Array;
   readonly kind: SurfaceKind;
+  /**
+   * Performance cache (PLAN.md rule 9: same output). `ver` counts mutations made
+   * through blit() and fill(); px must not be written any other way after the
+   * surface is first used as a blit source.
+   */
+  private ver = 0;
+  private opaqueVer = -1;
+  private opaqueRows: Uint32Array | null = null;
 
   constructor(w: number, h: number, kind: SurfaceKind = 'opaque', px?: Uint32Array) {
     this.w = w;
@@ -43,6 +51,7 @@ export class Surface {
   /** fill((r,g,b)) on the whole surface. */
   fill(rgb: readonly [number, number, number]): void {
     const a = this.kind === 'alpha' ? 0xff000000 : 0;
+    this.ver++;
     this.px.fill((a | (rgb[0] << 16) | (rgb[1] << 8) | rgb[2]) >>> 0);
   }
 
@@ -82,8 +91,29 @@ export class Surface {
     if (dy + h > this.h) h = this.h - dy;
     if (w <= 0 || h <= 0) return;
 
+    this.ver++;
     if (this.kind === 'alpha') blitPygameAlpha(src, this, sx, sy, dx, dy, w, h);
     else blitSdl(src, this, sx, sy, dx, dy, w, h);
+  }
+
+  /**
+   * For an 'alpha' surface whose every pixel has alpha 255: px & 0x00ffffff
+   * (what blitSdl writes for each pixel). Otherwise null. Cached per version.
+   */
+  opaqueMasked(): Uint32Array | null {
+    if (this.opaqueVer !== this.ver) {
+      this.opaqueVer = this.ver;
+      this.opaqueRows = null;
+      const p = this.px;
+      let all = this.kind === 'alpha';
+      for (let i = 0; all && i < p.length; i++) if (p[i] >>> 24 !== 255) all = false;
+      if (all) {
+        const m = new Uint32Array(p.length);
+        for (let i = 0; i < p.length; i++) m[i] = p[i] & 0x00ffffff;
+        this.opaqueRows = m;
+      }
+    }
+    return this.opaqueRows;
   }
 }
 
@@ -91,33 +121,50 @@ export class Surface {
 function blitSdl(src: Surface, dst: Surface, sx: number, sy: number, dx: number, dy: number, w: number, h: number): void {
   const s = src.px;
   const d = dst.px;
-  for (let row = 0; row < h; row++) {
-    let si = (sy + row) * src.w + sx;
-    let di = (dy + row) * dst.w + dx;
-    if (src.kind === 'opaque') {
-      d.set(s.subarray(si, si + w), di);
-      continue;
+  const sw = src.w;
+  const dw = dst.w;
+  // The kind is checked once per blit, not per pixel (Phase 5 performance; same output).
+  const rows = src.kind === 'opaque' ? s : src.opaqueMasked();
+  if (rows) {
+    // An opaque source, or an alpha source with alpha 255 everywhere: row copies.
+    for (let row = 0; row < h; row++) {
+      const si = (sy + row) * sw + sx;
+      d.set(rows.subarray(si, si + w), (dy + row) * dw + dx);
     }
-    for (let i = 0; i < w; i++, si++, di++) {
+    return;
+  }
+  if (src.kind === 'key') {
+    for (let row = 0; row < h; row++) {
+      let si = (sy + row) * sw + sx;
+      let di = (dy + row) * dw + dx;
+      for (const end = si + w; si < end; si++, di++) {
+        const sp = s[si];
+        if (sp >>> 24 !== 0) d[di] = sp & 0x00ffffff; // colorkey skip
+      }
+    }
+    return;
+  }
+  for (let row = 0; row < h; row++) {
+    let si = (sy + row) * sw + sx;
+    let di = (dy + row) * dw + dx;
+    for (const end = si + w; si < end; si++, di++) {
       const sp = s[si];
       const a = sp >>> 24;
-      if (a === 0) continue; // alpha 0 skip, or colorkey skip
-      if (a === 255 || src.kind === 'key') {
+      if (a === 255) {
         d[di] = sp & 0x00ffffff;
-        continue;
+      } else if (a !== 0) { // alpha 0: skip
+        // BlitRGBtoRGBPixelAlphaMMX (SDL_blit_A.c:364-436): d + ((s-d)*a >> 8).
+        const dp = d[di];
+        const dr = (dp >>> 16) & 255;
+        const dg = (dp >>> 8) & 255;
+        const db = dp & 255;
+        const r = dr + (((((sp >>> 16) & 255) - dr) * a) >> 8);
+        const g = dg + (((((sp >>> 8) & 255) - dg) * a) >> 8);
+        const b = db + ((((sp & 255) - db) * a) >> 8);
+        d[di] = ((dp & 0xff000000) | (r << 16) | (g << 8) | b) >>> 0;
       }
-      // BlitRGBtoRGBPixelAlphaMMX (SDL_blit_A.c:364-436): d + ((s-d)*a >> 8).
-      const dp = d[di];
-      const r = blendSdl((sp >>> 16) & 255, (dp >>> 16) & 255, a);
-      const g = blendSdl((sp >>> 8) & 255, (dp >>> 8) & 255, a);
-      const b = blendSdl(sp & 255, dp & 255, a);
-      d[di] = ((dp & 0xff000000) | (r << 16) | (g << 8) | b) >>> 0;
     }
   }
-}
-
-function blendSdl(s: number, d: number, a: number): number {
-  return d + (((s - d) * a) >> 8);
 }
 
 /**

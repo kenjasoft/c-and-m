@@ -24,7 +24,8 @@
 #   rgb/NNNNNN.rgb raw 640x480 RGB of dumped flips
 #
 # Replay file: JSON list of {"t": ms, "type": "down"|"up"|"quit", "key": name}
-# where name is a pygame K_ suffix ("z", "return", "up", "escape", ...).
+# where name is a pygame K_ suffix ("z", "return", "up", "escape", ...) or an
+# SDLKey number. A scenario "seed" may be a decimal string (128-bit browser seeds).
 #
 # Event model (FINDINGS.md "Input"; must match src/engine in the TS port):
 #   - Scripted OS events with t <= vtime are processed only at a pump.
@@ -127,7 +128,11 @@ if RAW_REPLAY is not None:
     for i, ev in enumerate(RAW_REPLAY):
         t = int(ev['t']); typ = ev['type']
         if typ in ('down', 'up'):
-            key = getattr(PL, 'K_' + ev['key'].upper() if len(ev['key']) > 1 else 'K_' + ev['key'])
+            k = ev['key']
+            if isinstance(k, (int, long)):
+                key = k  # an SDLKey number (browser recordings of keys the game never names)
+            else:
+                key = getattr(PL, 'K_' + k.upper() if len(k) > 1 else 'K_' + k)
             S.script.append((t, i, typ, key))
         elif typ == 'quit':
             S.script.append((t, i, typ, None))
@@ -156,9 +161,10 @@ def pump():
             _enqueue(_Event(PL.QUIT, {}))
             continue
         down = 1 if typ == 'down' else 0
-        if S.keystate[key] == down:
-            continue                      # SDL_keyboard.c:500
-        S.keystate[key] = down
+        if key != 0:                      # SDLK_UNKNOWN has no state (SDL_keyboard.c:499)
+            if S.keystate[key] == down:
+                continue                  # SDL_keyboard.c:500
+            S.keystate[key] = down
         etype = PL.KEYDOWN if down else PL.KEYUP
         _enqueue(_Event(etype, {'key': key, 'mod': 0, 'scancode': 0,
                                 'unicode': u''}))

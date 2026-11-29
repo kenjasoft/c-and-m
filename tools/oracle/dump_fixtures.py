@@ -89,7 +89,8 @@ dump('rect.json', {'pygame': pygame.version.ver, 'cases': cases})
 
 # ----------------------------------------------------------------- RNG ----
 rng = {'note': 'random.seed(n); randint(0,3) x N; also random() x 64', 'seeds': []}
-for seed in [0, 1, 2, 3, 42, 1234, 65535, 2 ** 31 - 1, 2 ** 32, 2 ** 32 + 7, 2 ** 53 + 1, 123456789012345678]:
+for seed in [0, 1, 2, 3, 42, 1234, 65535, 2 ** 31 - 1, 2 ** 32, 2 ** 32 + 7, 2 ** 53 + 1, 123456789012345678,
+             2 ** 127 + 12345, 2 ** 128 - 1, 0xd3adbeefcafef00d1234567890abcdef]:  # 128-bit: browser seeds
     random.seed(seed)
     ri = [random.randint(0, 3) for _ in range(3000)]
     random.seed(seed)
