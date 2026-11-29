@@ -14,6 +14,17 @@ export interface AssetSource {
   readonly atlas: TextAtlas;
 }
 
+/** pygame.error. */
+export class PygameError extends Error {
+  constructor(msg: string) {
+    super(`pygame.error: ${msg}`);
+  }
+}
+
+// pygame.locals flag values used by main.py.
+export const BLEND_RGB_ADD = 0x1;
+export const RLEACCEL = 0x4000;
+
 const baseName = (path: string): string => path.replace(/^.*[\\/]/, '');
 
 export class PG {
@@ -86,7 +97,12 @@ export class PG {
       const name = baseName(path);
       let s = this.decoded.get(name);
       if (!s) {
-        s = loadConvertAlpha(this.assets.file(name));
+        // IMG_Load failure (missing file, bad data) → pygame.error (image.c).
+        try {
+          s = loadConvertAlpha(this.assets.file(name));
+        } catch (e) {
+          throw new PygameError(`Couldn't open ${path}: ${(e as Error).message}`);
+        }
         this.decoded.set(name, s);
       }
       const src = s;

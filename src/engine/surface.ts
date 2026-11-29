@@ -34,6 +34,12 @@ export class Surface {
     return r;
   }
 
+  /**
+   * set_alpha(value, flags): surface alpha only affects blits FROM this surface.
+   * The game calls it on the screen, which is never a blit source (FINDINGS.md "Blitting").
+   */
+  set_alpha(_value: number, _flags = 0): void {}
+
   /** fill((r,g,b)) on the whole surface. */
   fill(rgb: readonly [number, number, number]): void {
     const a = this.kind === 'alpha' ? 0xff000000 : 0;
@@ -220,4 +226,12 @@ export function fromRGBA(w: number, h: number, rgba: Uint8Array, kind: SurfaceKi
     px[i] = ((rgba[o + 3] << 24) | (rgba[o] << 16) | (rgba[o + 1] << 8) | rgba[o + 2]) >>> 0;
   }
   return new Surface(w, h, kind, px);
+}
+
+/**
+ * `surface.get_at(pos) == (r, g, b)`: pygame 1.9.1 Color compares all 4 bytes and a
+ * 3-tuple gets alpha 255 (color.c:1740-1766, base.c:386).
+ */
+export function colorEq(c: readonly number[], rgb: readonly [number, number, number]): boolean {
+  return c[0] === rgb[0] && c[1] === rgb[1] && c[2] === rgb[2] && c[3] === 255;
 }
