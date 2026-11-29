@@ -1,0 +1,16 @@
+960 select.wav
+1920 select.wav
+2880 select.wav
+3840 start.wav
+4000 select.wav
+4112 start.wav
+5002 pause.wav
+5306 select.wav
+5402 start.wav
+5902 pause.wav
+6206 select.wav
+6302 select.wav
+6510 select.wav
+6606 select.wav
+6702 select.wav
+6910 start.wav

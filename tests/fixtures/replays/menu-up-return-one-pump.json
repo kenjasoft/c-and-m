@@ -1,0 +1,4 @@
+{"description":"UP and RETURN in one pump on \"start\": options[-1] runs quit (sys.exit)","seed":0,"startLevel":null,"frames":null,"events":[{"t":4000,"type":"down","key":"up"},
+{"t":4000,"type":"down","key":"return"},
+{"t":4010,"type":"up","key":"up"},
+{"t":4010,"type":"up","key":"return"}]}

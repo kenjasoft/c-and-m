@@ -14,7 +14,7 @@ const lines = (p: string): string[] => readFileSync(join(ROOT, p), 'utf8').split
 describe('golden: oracle smoke runs', () => {
   it('title, 400 flips, no input', () => {
     const r = runHeadless({ frames: 400 });
-    expect(r.end).toBe('stopped');
+    expect(r.end).toBe('stop:frames');
     expect(r.frames).toEqual(lines('tests/fixtures/oracle/title400-frames.txt'));
     expect(r.sounds).toEqual(lines('tests/fixtures/oracle/title400-sounds.txt'));
   });
@@ -22,7 +22,7 @@ describe('golden: oracle smoke runs', () => {
   it('smoke replay, 900 flips', () => {
     const replay = JSON.parse(readFileSync(join(ROOT, 'tools/oracle/replays/smoke.json'), 'utf8')) as ReplayEvent[];
     const r = runHeadless({ frames: 900, replay });
-    expect(r.end).toBe('stopped');
+    expect(r.end).toBe('stop:frames');
     expect(r.vtime).toBe(13006); // oracle meta.json vtime_end
     expect(r.frames).toEqual(lines('tests/fixtures/oracle/smoke-frames.txt'));
     expect(r.sounds).toEqual(lines('tests/fixtures/oracle/smoke-sounds.txt'));

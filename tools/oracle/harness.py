@@ -8,6 +8,12 @@
 # Usage (via run.sh):
 #   run.sh harness.py --out DIR [--replay FILE] [--frames N] [--seed N]
 #                     [--start-level N] [--dump all|I,J,K] [--audio]
+#   run.sh harness.py --out DIR --scenario FILE [--dump ...]
+#
+# Scenario file (tests/fixtures/replays/*.json, PLAN.md Phase 4):
+#   {"seed": N, "startLevel": N|null, "frames": N|null, "events": [replay events]}
+# It sets --seed, --start-level, --frames and the replay. Explicit options that
+# come after --scenario override it.
 #
 # Outputs in DIR:
 #   frames.txt  "flipIndex vtime sha1(RGB)[:16]" per flip (flipIndex from 0)
@@ -43,7 +49,8 @@ def winpath(p):
 
 def parse_args(argv):
     a = {'out': None, 'replay': None, 'frames': None, 'seed': 0,
-         'start_level': None, 'dump': None, 'audio': False}
+         'start_level': None, 'dump': None, 'audio': False,
+         'scenario': None, 'events': None}
     i = 0
     while i < len(argv):
         k = argv[i]
@@ -58,6 +65,13 @@ def parse_args(argv):
         elif k == '--seed': a['seed'] = int(v)
         elif k == '--start-level': a['start_level'] = int(v)
         elif k == '--dump': a['dump'] = v
+        elif k == '--scenario':
+            a['scenario'] = winpath(v)
+            sc = json.load(open(a['scenario']))
+            a['seed'] = int(sc.get('seed', 0))
+            a['start_level'] = sc.get('startLevel')
+            a['frames'] = sc.get('frames')
+            a['events'] = sc['events']
         else: raise SystemExit('unknown option ' + k)
         i += 2
     if not a['out']:
@@ -104,9 +118,13 @@ def mark(kind, detail=''):
     events_f.flush()
 
 # --- Replay ---------------------------------------------------------------
+RAW_REPLAY = None
 if ARGS['replay']:
-    raw = json.load(open(ARGS['replay']))
-    for i, ev in enumerate(raw):
+    RAW_REPLAY = json.load(open(ARGS['replay']))
+elif ARGS['events'] is not None:
+    RAW_REPLAY = ARGS['events']
+if RAW_REPLAY is not None:
+    for i, ev in enumerate(RAW_REPLAY):
         t = int(ev['t']); typ = ev['type']
         if typ in ('down', 'up'):
             key = getattr(PL, 'K_' + ev['key'].upper() if len(ev['key']) > 1 else 'K_' + ev['key'])
@@ -222,7 +240,7 @@ pygame.time.delay = t_wait
 pygame.time.Clock = Clock
 
 # --- Display --------------------------------------------------------------
-META = {'seed': ARGS['seed'], 'pygame': pygame.version.ver,
+META = {'seed': ARGS['seed'], 'pygame': pygame.version.ver, 'scenario': ARGS['scenario'],
         'python': sys.version, 'start_level': ARGS['start_level']}
 _real_set_mode = pygame.display.set_mode
 
@@ -328,6 +346,10 @@ except StopRun as e:
     end = 'stop:' + str(e)
 except SystemExit as e:
     end = 'sys.exit:%r' % (e.code,)
+except Exception as e:
+    # An uncaught game exception (e.g. the menu IndexError quirk) ends the
+    # process in the original. Record its type; the TS runner maps its own.
+    end = 'exception:' + type(e).__name__
 mark('end', end)
 
 META['flips'] = S.flips

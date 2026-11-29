@@ -1,0 +1,1 @@
+{"description":"window close (QUIT) on the title after frame 240: pygame.quit, main returns","seed":0,"startLevel":null,"frames":null,"events":[{"t":4500,"type":"quit"}]}
