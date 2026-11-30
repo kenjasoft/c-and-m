@@ -1,7 +1,11 @@
 // The DOM-free parts of the browser runtime (PLAN.md Phase 5).
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { keyFromName } from '../../src/engine/events.ts';
+import { keyFromName, type RawEvent } from '../../src/engine/events.ts';
+import { NullMixer } from '../../src/engine/mixer.ts';
+import { toRGB } from '../../src/engine/surface.ts';
+import { Runtime } from '../../src/game/runtime.ts';
+import { NodeAssets } from '../helpers/assets.ts';
 import { sdlKey } from '../../src/web/input.ts';
 import { Recorder } from '../../src/web/recorder.ts';
 import { sha1Hex } from '../../src/web/sha1.ts';
@@ -22,13 +26,17 @@ describe('Timeline', () => {
   it('stamps input at the virtual time it happened, never past the next frame', () => {
     const t = new Timeline();
     t.reset(0);
+    expect(t.stamp(-5)).toBe(0); // nothing has run yet: time 0 is still ahead
     t.advance(16);
     expect(t.stamp(26)).toBe(26); // 10 ms after the last frame
     expect(t.stamp(20)).toBe(26); // stamps never go backwards
     expect(t.stamp(5000)).toBe(16 + MAX_STEP_MS); // capped like advance()
     expect(t.advance(5000)).toBe(16 + MAX_STEP_MS); // so the next frame reaches it
-    expect(t.stamp(4000)).toBe(16 + MAX_STEP_MS); // an event older than the frame
-    expect(t.stamp(Number.NaN)).toBe(16 + MAX_STEP_MS);
+    // An OS time older than the frame start, or within its first ms: the game
+    // already ran to 80, so the event belongs to the next pump after 80.
+    expect(t.stamp(4000)).toBe(16 + MAX_STEP_MS + 1);
+    expect(t.stamp(5000.4)).toBe(16 + MAX_STEP_MS + 1);
+    expect(t.stamp(Number.NaN)).toBe(16 + MAX_STEP_MS + 1);
   });
 
   it('does not run while hidden (resync keeps virtual time)', () => {
@@ -38,6 +46,70 @@ describe('Timeline', () => {
     t.resync(60_000);
     expect(t.advance(60_016)).toBe(48);
     expect(t.dropped).toBe(0);
+  });
+});
+
+describe('live loop (src/main.ts frame + input) against its recording', () => {
+  // A real key event carries the OS time, which can be earlier than the start of
+  // the animation frame that runs after it. Its stamp must still lie after the
+  // virtual time the game already ran to, or the replay sees it one pump early.
+  it.each([60, 120])('replays flip for flip with late OS timestamps at %i Hz', (hz) => {
+    const seed = 7n;
+    const rt = new Runtime(new NodeAssets(), new NullMixer(), { seed, startLevel: 2 });
+    const live: string[] = [];
+    const hash = (px: Parameters<typeof toRGB>[0]) => createHash('sha1').update(toRGB(px)).digest('hex').slice(0, 16);
+    rt.pg.disp.onFlip = (screen, i, vtime) => { live.push(`${i} ${vtime} ${hash(screen)}`); };
+    const sched = rt.start();
+    const tl = new Timeline();
+    tl.reset(1000);
+    const rec = new Recorder(seed, 2, new Date());
+    const post = (e: RawEvent) => { rt.pg.ev.postRaw(e); rec.add(e); };
+    let x = 99;
+    const rnd = (n: number): number => { // mulberry32
+      x = (x + 0x6d2b79f5) | 0;
+      let r = Math.imul(x ^ (x >>> 15), 1 | x);
+      r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+      return (((r ^ (r >>> 14)) >>> 0) % n);
+    };
+    const K = { ret: keyFromName('return'), right: keyFromName('right'), left: keyFromName('left'), z: keyFromName('z') };
+    const toggles = [K.right, K.left, K.z];
+    const down = new Set<number>();
+    let late = 0;
+    let taps = 0;
+    let now = 1000;
+    for (let f = 0; f < hz * 20; f++) {
+      now += 1000 / hz + (rnd(5) - 2) * 0.3;
+      sched.runUntil(tl.advance(now));
+      // Up to two events before the next frame; about half carry an OS time
+      // from before this frame started.
+      for (let n = rnd(3); n > 0; n--) {
+        const ts = now + (rnd(2) ? -rnd(6) - 0.5 : rnd(8));
+        if (ts < now) late++;
+        const vt = now - 1000;
+        let key: number;
+        let type: 'down' | 'up';
+        if (vt < 9000) {
+          // Return taps: start on the title, then skip the 8 intro cutscenes.
+          const tap = Math.floor((vt - 4200) / 300);
+          if (tap < 0 || tap > 8 || taps > 2 * tap + 1) continue;
+          key = K.ret;
+          type = taps++ % 2 ? 'up' : 'down';
+        } else {
+          key = toggles[rnd(3)];
+          type = down.has(key) ? 'up' : 'down';
+          if (type === 'down') down.add(key); else down.delete(key);
+        }
+        post({ t: tl.stamp(ts), type, key });
+      }
+    }
+    expect(late).toBeGreaterThan(hz * 2);
+    const s = parseScenario(rec.toJSON());
+    const replay = runHeadless({ replay: s.events, seed: s.seed, startLevel: s.startLevel, frames: live.length, maxVtime: rt.pg.vc.now });
+    const first = replay.frames.findIndex((l, i) => l !== live[i]);
+    expect(first, `first differing flip of ${live.length}`).toBe(-1);
+    expect(replay.frames.length).toBe(live.length);
+    expect(live.length).toBeGreaterThan(1000);
+    expect(taps).toBe(18);
   });
 });
 

@@ -8,7 +8,8 @@
 # Usage (via run.sh):
 #   run.sh harness.py --out DIR [--replay FILE] [--frames N] [--seed N]
 #                     [--start-level N] [--dump all|I,J,K] [--audio]
-#   run.sh harness.py --out DIR --scenario FILE [--dump ...]
+#                     [--grab every:N,I,J,K]
+#   run.sh harness.py --out DIR --scenario FILE [--dump ...] [--grab ...]
 #
 # Scenario file (tests/fixtures/replays/*.json, PLAN.md Phase 4):
 #   {"seed": N, "startLevel": N|null, "frames": N|null, "events": [replay events]}
@@ -22,6 +23,10 @@
 #   renders.json every distinct Font.render() call (for manifest coverage)
 #   meta.json   seed, display format, versions
 #   rgb/NNNNNN.rgb raw 640x480 RGB of dumped flips
+#   grabs.txt   with --grab (Phase 6 visual check): after the real flip, read
+#               the game window back through GDI (wingdi.py) and compare it
+#               with the display surface: "flipIndex vtime same|DIFF:n"
+#   grab/NNNNNN.rgb the window pixels of the listed flips I,J,K and of every DIFF
 #
 # Replay file: JSON list of {"t": ms, "type": "down"|"up"|"quit", "key": name}
 # where name is a pygame K_ suffix ("z", "return", "up", "escape", ...) or an
@@ -51,7 +56,7 @@ def winpath(p):
 def parse_args(argv):
     a = {'out': None, 'replay': None, 'frames': None, 'seed': 0,
          'start_level': None, 'dump': None, 'audio': False,
-         'scenario': None, 'events': None}
+         'scenario': None, 'events': None, 'grab': None}
     i = 0
     while i < len(argv):
         k = argv[i]
@@ -66,6 +71,7 @@ def parse_args(argv):
         elif k == '--seed': a['seed'] = int(v)
         elif k == '--start-level': a['start_level'] = int(v)
         elif k == '--dump': a['dump'] = v
+        elif k == '--grab': a['grab'] = v
         elif k == '--scenario':
             a['scenario'] = winpath(v)
             sc = json.load(open(a['scenario']))
@@ -269,6 +275,35 @@ if ARGS['dump'] and ARGS['dump'] != 'all':
 else:
     DUMP = None
 
+GRAB_EVERY = GRAB_SET = None
+if ARGS['grab']:
+    GRAB_SET = set()
+    for tok in ARGS['grab'].split(','):
+        if tok.startswith('every:'):
+            GRAB_EVERY = int(tok[6:])
+        else:
+            GRAB_SET.add(int(tok))
+    if not os.path.isdir(os.path.join(OUT, 'grab')):
+        os.makedirs(os.path.join(OUT, 'grab'))
+    grabs_f = open(os.path.join(OUT, 'grabs.txt'), 'w')
+    META['grabs'] = {'n': 0, 'diff': 0}
+
+def grab_window(rgb):
+    import wingdi
+    hwnd = pygame.display.get_wm_info()['window']
+    win = wingdi.grab(hwnd, 640, 480)
+    n = 0
+    if win != rgb:
+        n = sum(1 for p in xrange(0, len(rgb), 3) if win[p:p + 3] != rgb[p:p + 3])
+    grabs_f.write('%d %d %s\n' % (S.flips, S.vtime, 'same' if n == 0 else 'DIFF:%d' % n))
+    if n or S.flips in GRAB_SET:
+        f = open(os.path.join(OUT, 'grab', '%06d.rgb' % S.flips), 'wb')
+        f.write(win)
+        f.close()
+    META['grabs']['n'] += 1
+    if n:
+        META['grabs']['diff'] += 1
+
 def flip():
     screen = pygame.display.get_surface()
     rgb = pygame.image.tostring(screen, 'RGB')
@@ -279,6 +314,8 @@ def flip():
         f.write(rgb)
         f.close()
     _real_flip()
+    if (GRAB_EVERY and S.flips % GRAB_EVERY == 0) or (GRAB_SET and S.flips in GRAB_SET):
+        grab_window(rgb)
     S.flips += 1
     if ARGS['frames'] is not None and S.flips >= ARGS['frames']:
         raise StopRun('frames')
@@ -363,6 +400,8 @@ META['vtime_end'] = S.vtime
 META['end'] = end
 for f in (frames_f, sounds_f, events_f):
     f.close()
+if ARGS['grab']:
+    grabs_f.close()
 rf = open(os.path.join(OUT, 'renders.json'), 'w')
 json.dump([{'size': s, 'text': t if isinstance(t, unicode) else t.decode('latin-1'),
             'aa': a, 'fg': list(fg), 'bg': list(bg) if bg else None}

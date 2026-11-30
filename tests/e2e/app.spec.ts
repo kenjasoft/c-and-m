@@ -125,3 +125,43 @@ test('?record=1: a live session replays flip for flip from its download', async 
   expect(replay.sums.length).toBe(live.length);
   expect(replay.sums).toEqual(live);
 });
+
+test('?record=1: dense input in a level still replays flip for flip', async ({ page }) => {
+  // Many key changes at random real times in a level. (Synthetic keys carry the
+  // dispatch time; the case of an OS time from before the frame started is
+  // tested on the live loop in Node: tests/unit/web.test.ts.)
+  await page.goto('/?record=1&lvl=2&seed=7');
+  await page.waitForFunction(() => window.__qm?.state().phase === 'idle');
+  await page.locator('#screen').click();
+  await page.waitForFunction(() => window.__qm!.state().flips >= 260);
+  const kb = page.keyboard;
+  await kb.press('Enter'); // start (the start-level hook skips to level 2 after the intro)
+  for (let i = 0; i < 8; i++) {
+    await page.waitForTimeout(120);
+    await kb.press('Enter');
+  }
+  let x = 12345;
+  const rnd = (n: number) => ((x = (x * 1103515245 + 12345) % 2147483648) % n);
+  const keys = ['ArrowRight', 'ArrowLeft', 'KeyZ'];
+  const down = new Set<string>();
+  for (let i = 0; i < 400; i++) {
+    const k = keys[rnd(keys.length)];
+    if (down.has(k)) { await kb.up(k); down.delete(k); } else { await kb.down(k); down.add(k); }
+    await page.waitForTimeout(rnd(30));
+  }
+  for (const k of down) await kb.up(k);
+  await kb.press('Escape'); // game → title
+  await page.waitForTimeout(500);
+  const download = page.waitForEvent('download');
+  await kb.press('Escape');
+  await page.waitForFunction(() => window.__qm!.state().phase === 'idle');
+  const text = await (await (await download).createReadStream()).toArray().then((c) => Buffer.concat(c).toString('utf8'));
+  const rec = JSON.parse(text) as E2eScenario;
+  expect(rec.events.length).toBeGreaterThan(400);
+  const live = await page.evaluate(() => window.__qm!.liveSums());
+  const replay = await page.evaluate((s) => window.__qm!.runScenario(s, { capture: [], sums: true }), rec);
+  expect(replay.end).toBe('returned');
+  const first = replay.sums.findIndex((v, i) => v !== live[i]);
+  expect(first, `first differing flip of ${live.length}`).toBe(-1);
+  expect(replay.sums.length).toBe(live.length);
+});
