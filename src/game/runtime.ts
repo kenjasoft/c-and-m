@@ -17,22 +17,16 @@ import { sprites_module } from './sprites.ts';
 import { titlescreen_module } from './titlescreen.ts';
 
 export interface RuntimeOptions {
-  /** random.seed(seed). Production uses 128 random bits, like Python's urandom seeding. */
+  /** random.seed(seed): 128 random bits, like Python's urandom seeding. */
   seed: number | bigint;
-  /**
-   * Debug hook, same as tools/oracle/harness.py --start-level: before the first
-   * Game.main_loop iteration, set `lvl = N` and call redo_level(). Not in the original game.
-   */
-  startLevel?: number | null;
 }
 
 export class Runtime {
   readonly pg: PG;
   /** The process-wide Python `random` module state. */
   readonly random: PyRandom;
-  readonly startLevel: number | null;
-  /** harness.py `_hooked`: the start-level hook fires for the first Game only. */
-  startLevelHooked = false;
+  /** False while the page has no keyboard focus: a running level then pauses (set by the browser layer). */
+  hasFocus = true;
   /** Performance cache for content.load_image (scaled results; callers get copies). */
   readonly imageCache = new Map<string, Surface>();
 
@@ -50,7 +44,6 @@ export class Runtime {
   constructor(assets: AssetSource, backend: MixerBackend, opts: RuntimeOptions) {
     this.pg = new PG(assets, backend);
     this.random = new PyRandom(opts.seed);
-    this.startLevel = opts.startLevel ?? null;
     this.content = content_module(this);
     this.sprites = sprites_module(this);
     this.level = level_module(this);

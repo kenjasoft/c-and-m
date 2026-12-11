@@ -1,5 +1,5 @@
-// Virtual time (FINDINGS.md "Timing"). Blocking calls are generators that
-// yield a Sleep request; the scheduler sets `clock.now = until` and resumes.
+// Virtual time. Blocking calls are generators that yield a Sleep request; the
+// scheduler sets `clock.now = until` and resumes.
 
 export interface Sleep {
   readonly until: number;
@@ -9,38 +9,39 @@ export interface Sleep {
 export type Blocking<T = void> = Generator<Sleep, T, void>;
 
 export class VirtualClock {
-  /** Virtual milliseconds since launch (SDL_GetTicks). */
+  /** Virtual milliseconds since launch (may be fractional). */
   now = 0;
 }
 
-/** pygame.time.wait(ms) = SDL_Delay(ms); no event pump (time.c:139). */
+/** pygame.time.wait(ms) = SDL_Delay(ms); no event pump. */
 export function* wait(vc: VirtualClock, ms: number): Blocking<number> {
   const d = Math.trunc(ms);
   if (d > 0) yield { until: vc.now + d };
   return d;
 }
 
-/** pygame.time.Clock (time.c:195-241, 387). */
+/**
+ * pygame.time.Clock. tick(fps) waits one period after the last tick, like
+ * pygame, but every tick lands on a fixed grid of virtual time (k × 1000/fps).
+ * The browser timeline keeps the display frames a quarter tick away from that
+ * grid, so each 60 Hz display frame shows exactly one game tick.
+ */
 export class Clock {
   private last_tick: number;
-  private timepassed = 0;
 
   constructor(private readonly vc: VirtualClock) {
     this.last_tick = vc.now;
   }
 
-  /** tick(framerate): endtime = (int)((1.0f/fps)*1000.0f) = 16 for 60. */
   *tick(framerate = 0): Blocking<number> {
+    const start = this.last_tick;
     if (framerate) {
-      const endtime = Math.trunc(Math.fround(Math.fround(1 / framerate) * 1000));
-      const rawpassed = this.vc.now - this.last_tick;
-      let delay = endtime - rawpassed;
-      if (delay < 0) delay = 0;
-      if (delay > 0) yield { until: this.vc.now + delay };
+      const period = 1000 / framerate;
+      const due = Math.max(this.last_tick + period, this.vc.now);
+      const wake = Math.ceil(due / period - 1e-6) * period;
+      if (wake > this.vc.now) yield { until: wake };
     }
-    const nowtime = this.vc.now;
-    this.timepassed = nowtime - this.last_tick;
-    this.last_tick = nowtime;
-    return this.timepassed;
+    this.last_tick = this.vc.now;
+    return this.last_tick - start;
   }
 }

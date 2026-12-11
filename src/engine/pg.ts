@@ -39,21 +39,16 @@ export class PG {
   readonly mix: Mixer;
   /** Decoded PNGs (performance cache; convert_alpha() hands out copies). */
   private readonly decoded = new Map<string, Surface>();
-  quitCalled = false;
-
   constructor(private readonly assets: AssetSource, backend: MixerBackend) {
-    this.mix = new Mixer(this.vc, backend);
+    this.mix = new Mixer(backend);
   }
 
   // pygame.init / pygame.quit
   init(): void {}
-  quit(): void {
-    this.quitCalled = true;
-  }
+  quit(): void {}
 
   // pygame.time
   readonly time = {
-    get_ticks: (): number => this.vc.now,
     wait: (ms: number): Blocking<number> => wait(this.vc, ms),
     Clock: (): Clock => new Clock(this.vc),
   };
@@ -82,7 +77,7 @@ export class PG {
     set_icon: (_s: Surface): void => {},
     set_mode: (size: readonly [number, number], _flags = 0): Surface => this.disp.set_mode(size),
     get_surface: (): Surface => this.disp.get_surface(),
-    flip: (): void => this.disp.flip(this.vc.now),
+    flip: (): void => this.disp.flip(),
   };
 
   // pygame.mixer

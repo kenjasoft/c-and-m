@@ -25,16 +25,4 @@ export class Presenter {
     }
     this.ctx.putImageData(this.image, 0, 0);
   }
-
-  /** The canvas pixels as RGB bytes (pygame tostring 'RGB' layout), read back from the canvas. */
-  readRGB(): Uint8Array {
-    const d = this.ctx.getImageData(0, 0, 640, 480).data;
-    const rgb = new Uint8Array(640 * 480 * 3);
-    for (let i = 0, o = 0; i < d.length; i += 4, o += 3) {
-      rgb[o] = d[i];
-      rgb[o + 1] = d[i + 1];
-      rgb[o + 2] = d[i + 2];
-    }
-    return rgb;
-  }
 }

@@ -7,8 +7,8 @@ import type { Surface } from '../engine/surface.ts';
 import type { Runtime } from './runtime.ts';
 
 export type Pos = readonly [number, number];
-/** speed_to_side() returns an int, or the tuple (0, 0) when dx == dy == 0. */
-export type Side = number | readonly [number, number];
+/** A collision side (TOP_SIDE..LEFT_SIDE), or -1 when dx == dy == 0. */
+export type Side = number;
 
 /** `self.groups` before the instance exists: the class attribute of the constructed class. */
 const groupsOf = (cls: object): readonly OrderedUpdates[] => (cls as { groups: readonly OrderedUpdates[] }).groups;
@@ -42,7 +42,7 @@ export function sprites_module(rt: Runtime) {
     } else if (dx < 0) {
       return 3;
     } else {
-      return [0, 0];
+      return -1;
     }
   }
 
@@ -51,8 +51,6 @@ export function sprites_module(rt: Runtime) {
     /** Class attribute `X.groups`, assigned by Game.__init__ (game.py:84-88). */
     declare static groups: readonly OrderedUpdates[];
     declare collision_groups: OrderedUpdates[];
-    declare xoffset: number;
-    declare yoffset: number;
 
     /** `self.groups` reads the class attribute (it shadows Sprite.groups()). */
     get groups(): readonly OrderedUpdates[] {
@@ -63,8 +61,6 @@ export function sprites_module(rt: Runtime) {
     constructor(...groups: GroupArg[]) {
       super(groups); // pygame.sprite.Sprite.__init__(self, groups)
       this.collision_groups = [];
-      this.xoffset = 0;
-      this.yoffset = 0;
     }
 
     // sprites.py:36
@@ -75,18 +71,13 @@ export function sprites_module(rt: Runtime) {
     }
 
     // sprites.py:40
-    move(dx: number, dy: number, collide = true): [number, number] {
-      if (collide) {
-        if (dx !== 0) {
-          [dx] = this.__move(dx, 0); // dx, dummy = self.__move(dx,0)
-        }
-        if (dy !== 0) {
-          [, dy] = this.__move(0, dy); // dummy, dy = self.__move(0,dy)
-        }
-      } else {
-        this.rect.move_ip(dx, dy);
+    move(dx: number, dy: number): void {
+      if (dx !== 0) {
+        this.__move(dx, 0);
       }
-      return [dx, dy];
+      if (dy !== 0) {
+        this.__move(0, dy);
+      }
     }
 
     // sprites.py:50
@@ -105,9 +96,8 @@ export function sprites_module(rt: Runtime) {
       }
     }
 
-    // sprites.py:60. `oldr` aliases self.rect, so the result is always (0, 0).
-    private __move(dx: number, dy: number): [number, number] {
-      const oldr = this.rect;
+    // sprites.py:60
+    private __move(dx: number, dy: number): void {
       this.rect.move_ip(dx, dy);
       const side = speed_to_side(dx, dy);
 
@@ -118,18 +108,11 @@ export function sprites_module(rt: Runtime) {
           }
         }
       }
-
-      return [this.rect.left - oldr.left, this.rect.top - oldr.top];
     }
 
     // sprites.py:72
     on_collision(side: Side, sprite: Collidable, _group: OrderedUpdates): void {
       this.clamp_off(sprite, side);
-    }
-
-    // sprites.py:75 (never called by the game)
-    draw(surf: Surface): void {
-      surf.blit(this.image, [this.rect.at(0) + this.xoffset, this.rect.at(1) + this.yoffset]);
     }
   }
 
@@ -139,8 +122,6 @@ export function sprites_module(rt: Runtime) {
     declare static right_images: Surface[];
     declare static right_jump: Surface;
     declare static walk_right_images: Surface[];
-    /** Never assigned in the original: reaching it raises (AttributeError there, TypeError here). */
-    declare static hurt_images: Surface[];
 
     declare springsound: Sound;
     declare jumpsound: Sound;
@@ -152,11 +133,7 @@ export function sprites_module(rt: Runtime) {
     declare speed: number;
     declare jumping: boolean;
     declare facing: number;
-    declare still_timer: number;
-    declare hp: number;
-    declare hit_timer: number;
     declare dx: number;
-    declare floating: boolean;
     declare springing: boolean;
     declare ongrass: boolean;
 
@@ -181,11 +158,7 @@ export function sprites_module(rt: Runtime) {
       this.speed = 3;
       this.jumping = false;
       this.facing = 1;
-      this.still_timer = 0;
-      this.hp = 3;
-      this.hit_timer = 0;
       this.dx = 0;
-      this.floating = false;
       this.springing = false;
       this.ongrass = false;
     }
@@ -199,7 +172,6 @@ export function sprites_module(rt: Runtime) {
       if (side === BOTTOM_SIDE) {
         this.jump_speed = 0;
         this.jumping = false;
-        this.floating = false;
         this.springing = false;
         if (sprite instanceof Spring) {
           this.springsound.play();
@@ -237,14 +209,11 @@ export function sprites_module(rt: Runtime) {
 
     // sprites.py:138
     jump(): void {
-      if (this.hit_timer <= 0) {
-        if (!this.jumping && this.still_timer <= 0 && !this.floating) {
-          this.jumpsound.play();
-          this.jump_speed = -9;
-          this.jumping = true;
-          this.floating = false;
-          this.move(0, -2);
-        }
+      if (!this.jumping) {
+        this.jumpsound.play();
+        this.jump_speed = -9;
+        this.jumping = true;
+        this.move(0, -2);
       }
     }
 
@@ -261,8 +230,6 @@ export function sprites_module(rt: Runtime) {
     // sprites.py:153
     override update(): void {
       frame += 1;
-      this.still_timer -= 1;
-      this.hit_timer -= 1;
       this.dx = 0;
 
       const key = pygame.key.get_pressed();
@@ -279,15 +246,13 @@ export function sprites_module(rt: Runtime) {
         this.jumping = true;
       }
 
-      if (this.still_timer <= 0) {
-        if (key[K_LEFT] && this.rect.left >= 2 && this.hit_timer <= 0) {
-          this.dx = -1;
-          this.facing = this.dx;
-        }
-        if (key[K_RIGHT] && this.hit_timer <= 0) {
-          this.dx = 1;
-          this.facing = this.dx;
-        }
+      if (key[K_LEFT] && this.rect.left >= 2) {
+        this.dx = -1;
+        this.facing = this.dx;
+      }
+      if (key[K_RIGHT]) {
+        this.dx = 1;
+        this.facing = this.dx;
       }
 
       if (this.facing > 0 && this.dx === 0) {
@@ -308,12 +273,8 @@ export function sprites_module(rt: Runtime) {
       if (this.facing < 0 && this.jumping) {
         this.image = Player.right_jump;
       }
-      if (this.hit_timer > 0) {
-        this.image = Player.hurt_images[pyMod(pyDiv(frame, 2), 2)];
-      }
 
-      if (this.hit_timer <= 0) this.move(this.speed * this.dx, this.jump_speed);
-      else this.move(this.dx, this.jump_speed);
+      this.move(this.speed * this.dx, this.jump_speed);
     }
   }
 
@@ -463,15 +424,6 @@ export function sprites_module(rt: Runtime) {
   }
 
   return {
-    TOP_SIDE,
-    BOTTOM_SIDE,
-    LEFT_SIDE,
-    RIGHT_SIDE,
-    /** The module global `sprites.frame`. */
-    get frame(): number {
-      return frame;
-    },
-    speed_to_side,
     Collidable,
     Player,
     Platform,

@@ -18,21 +18,7 @@ export function pyInt(x: number): number {
   return Math.trunc(x) + 0;
 }
 
-/** Python `seq[i]`: a negative index counts from the end; out of range raises IndexError. */
-export function pyIndex<T>(seq: readonly T[], i: number): T {
-  const j = i < 0 ? i + seq.length : i;
-  if (j < 0 || j >= seq.length) throw new PyIndexError('list index out of range');
-  return seq[j];
-}
-
 /** Python 2 `x in range(a, b)` for ints (range() builds a list; `in` compares with ==). */
 export function inRange(x: number, a: number, b: number): boolean {
   return Number.isInteger(x) && x >= a && x < b;
-}
-
-/** Python IndexError. */
-export class PyIndexError extends Error {
-  constructor(msg: string) {
-    super(`IndexError: ${msg}`);
-  }
 }

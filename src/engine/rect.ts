@@ -28,10 +28,6 @@ export class Rect {
   get h(): number { return this._h; }
   set h(v: number) { this._h = toInt(v); }
 
-  copy(): Rect {
-    return new Rect(this.x, this.y, this.w, this.h);
-  }
-
   get left(): number { return this.x; }
   set left(v: number) { this.x = toInt(v); }
   get top(): number { return this.y; }
@@ -66,11 +62,6 @@ export class Rect {
   get bottomleft(): [number, number] { return [this.x, this.y + this.h]; }
   get bottomright(): [number, number] { return [this.x + this.w, this.y + this.h]; }
   get size(): [number, number] { return [this.w, this.h]; }
-
-  /** `rect[i]` indexing (sprites.py:76). */
-  at(i: number): number {
-    return [this.x, this.y, this.w, this.h][i];
-  }
 
   /** rect.c:205-215 — TwoIntsFromObj truncates each value. */
   move_ip(dx: number, dy: number): void {

@@ -71,10 +71,6 @@ export class OrderedUpdates implements Iterable<Sprite> {
     if (!this.spritedict.delete(sprite)) throw new Error('KeyError: sprite not in group');
   }
 
-  has_internal(sprite: Sprite): boolean {
-    return this.spritedict.has(sprite);
-  }
-
   /** `for s in group` iterates over a snapshot (sprite.py:301). */
   [Symbol.iterator](): Iterator<Sprite> {
     return this.sprites()[Symbol.iterator]();

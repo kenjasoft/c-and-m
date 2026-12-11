@@ -2,7 +2,7 @@
 import { KEYDOWN, K_DOWN, K_RETURN, K_UP, type PgEvent } from '../engine/events.ts';
 import type { Font } from '../engine/font.ts';
 import type { Sound } from '../engine/mixer.ts';
-import { pyDiv, pyIndex } from '../engine/pymath.ts';
+import { pyDiv } from '../engine/pymath.ts';
 import type { Surface } from '../engine/surface.ts';
 import type { Blocking } from '../engine/time.ts';
 import type { Runtime } from './runtime.ts';
@@ -76,28 +76,28 @@ export function menu_module(rt: Runtime) {
     *update(events: readonly PgEvent[]): Blocking {
       for (const e of events) {
         if (e.type === KEYDOWN) {
+          // The selection wraps at once, so a RETURN in the same event batch
+          // always gets a valid option (the original wrapped after the loop).
           if (e.key === K_DOWN) {
             this.selectsound.play();
             this.option += 1;
+            if (this.option > this.options.length - 1) {
+              this.option = 0;
+            }
           }
           if (e.key === K_UP) {
             this.selectsound.play();
             this.option -= 1;
+            if (this.option < 0) {
+              this.option = this.options.length - 1;
+            }
           }
           if (e.key === K_RETURN) {
             this.startsound.play();
-            // Python indexing: -1 selects the last entry; 4 raises IndexError (both are
-            // reachable when DOWN/UP and RETURN arrive in the same event batch).
-            const r = pyIndex(this.options, this.option)[1]();
+            const r = this.options[this.option][1]();
             if (r) yield* r;
           }
         }
-      }
-      if (this.option > this.options.length - 1) {
-        this.option = 0;
-      }
-      if (this.option < 0) {
-        this.option = this.options.length - 1;
       }
     }
 

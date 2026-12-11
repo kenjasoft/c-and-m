@@ -1,5 +1,6 @@
-// pygame.font.Font backed by the oracle-baked atlas (tools/oracle/bake_text.py,
-// tools/oracle/pack_atlas.py). No glyph rendering happens at runtime.
+// pygame.font.Font backed by a pre-rendered text atlas (public/content/text/),
+// baked from the original game's own font renderer. No glyph rendering happens
+// at runtime, so only the strings in the atlas exist.
 import { fromRGBA, Surface, type SurfaceKind } from './surface.ts';
 
 export interface AtlasEntry {

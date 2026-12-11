@@ -3,6 +3,7 @@ import {
   KEYDOWN, KEYUP, K_ESCAPE, K_RETURN, K_SPACE, K_UP, K_p, K_x, K_z, QUIT,
 } from '../engine/events.ts';
 import type { Sound } from '../engine/mixer.ts';
+import { PygameError } from '../engine/pg.ts';
 import { inRange, pyDiv, pyMod } from '../engine/pymath.ts';
 import { Rect } from '../engine/rect.ts';
 import { OrderedUpdates } from '../engine/sprite.ts';
@@ -31,7 +32,6 @@ export function game_module(rt: Runtime) {
     player: PlayerT;
     rect: Rect;
     world: Rect;
-    pause: boolean;
     level: number;
     frame: number;
 
@@ -41,38 +41,35 @@ export function game_module(rt: Runtime) {
       this.rect = pygame.display.get_surface().get_rect();
       this.world = new Rect(0, 0, 640, height);
       this.rect.center = this.player.rect.center;
-      this.pause = false;
       this.level = lvl;
       this.frame = 0;
     }
 
     // game.py:22
     update(): void {
-      if (this.pause === false) {
-        if ([6, 14].includes(this.level)) {
+      if ([6, 14].includes(this.level)) {
+        this.rect.centery -= 1;
+      } else if ([9, 12].includes(this.level)) {
+        this.rect.centery += 1;
+      } else if ([16].includes(this.level)) {
+        this.rect.centery += 6;
+      } else if ([18].includes(this.level)) {
+        this.rect.centery -= 2;
+      } else if ([13].includes(this.level)) {
+        if (pyMod(this.frame, 2) === 0) {
           this.rect.centery -= 1;
-        } else if ([9, 12].includes(this.level)) {
-          this.rect.centery += 1;
-        } else if ([16].includes(this.level)) {
-          this.rect.centery += 6;
-        } else if ([18].includes(this.level)) {
-          this.rect.centery -= 2;
-        } else if ([13].includes(this.level)) {
-          if (pyMod(this.frame, 2) === 0) {
-            this.rect.centery -= 1;
-          }
-        } else {
-          if (this.player.rect.centery > this.rect.centery + 32) {
-            this.rect.centery = this.player.rect.centery - 32;
-          }
-
-          if (this.player.rect.centery < this.rect.centery - 32) {
-            this.rect.centery = this.player.rect.centery + 32;
-          }
         }
-        this.rect.clamp_ip(this.world);
-        this.frame += 1;
+      } else {
+        if (this.player.rect.centery > this.rect.centery + 32) {
+          this.rect.centery = this.player.rect.centery - 32;
+        }
+
+        if (this.player.rect.centery < this.rect.centery - 32) {
+          this.rect.centery = this.player.rect.centery + 32;
+        }
       }
+      this.rect.clamp_ip(this.world);
+      this.frame += 1;
     }
 
     // game.py:43. Players draw first; every other sprite draws over them.
@@ -95,7 +92,6 @@ export function game_module(rt: Runtime) {
   // game.py:53
   class Game {
     declare screen: Surface;
-    declare pause: boolean;
     declare sprites: OrderedUpdates;
     declare players: OrderedUpdates;
     declare platforms: OrderedUpdates;
@@ -117,12 +113,7 @@ export function game_module(rt: Runtime) {
     declare level: Level;
     declare camera: Camera;
     declare frameone: boolean;
-    declare fontXS: Font;
-    declare fontS: Font;
     declare font: Font;
-    declare fontL: Font;
-    declare fontXL: Font;
-    declare fontXXL: Font;
     declare pauseren: Surface;
     declare winren: Surface;
     declare running: number;
@@ -131,7 +122,6 @@ export function game_module(rt: Runtime) {
     // game.py:54. `Game(screen)` is `yield* new Game().__init__(screen)`.
     *__init__(screen: Surface): Blocking {
       this.screen = screen;
-      this.pause = false;
       this.sprites = new OrderedUpdates();
       this.players = new OrderedUpdates();
       this.platforms = new OrderedUpdates();
@@ -140,21 +130,21 @@ export function game_module(rt: Runtime) {
       this.airplatforms = new OrderedUpdates();
       this.springs = new OrderedUpdates();
 
-      Player.right_images = [load_image('mawia-run1.png'), load_image('mawia-stand.png')];
-      Player.right_jump = load_image('mawia-jump.png');
-      Player.walk_right_images = [load_image('mawia-run1.png'), load_image('mawia-run2.png')];
+      Player.right_images = [load_image('m-run-1.png'), load_image('m-stand.png')];
+      Player.right_jump = load_image('m-jump.png');
+      Player.walk_right_images = [load_image('m-run-1.png'), load_image('m-run-2.png')];
       Platform.greyimages = [load_image('grey.png'), pygame.transform.flip(load_image('grey.png'), 0, 1), pygame.transform.flip(load_image('grey.png'), 1, 0), pygame.transform.flip(load_image('grey.png'), 1, 1)];
       Platform.orangeimages = [load_image('orange.png'), pygame.transform.flip(load_image('orange.png'), 0, 1), pygame.transform.flip(load_image('orange.png'), 1, 0), pygame.transform.flip(load_image('orange.png'), 1, 1)];
       Platform.greenimages = [load_image('green.png'), pygame.transform.flip(load_image('green.png'), 0, 1), pygame.transform.flip(load_image('green.png'), 1, 0), pygame.transform.flip(load_image('green.png'), 1, 1)];
       Platform.yellowimages = [load_image('yellow.png'), pygame.transform.flip(load_image('yellow.png'), 0, 1), pygame.transform.flip(load_image('yellow.png'), 1, 0), pygame.transform.flip(load_image('yellow.png'), 1, 1)];
       Platform.clearimage = load_image('clear.png');
       const airPlatformImages = [load_image('red.png'), pygame.transform.flip(load_image('red.png'), 0, 1), pygame.transform.flip(load_image('red.png'), 1, 0), pygame.transform.flip(load_image('red.png'), 1, 1)];
-      Finish.images = [load_image('quisseh1.png'), load_image('quisseh2.png')];
+      Finish.images = [load_image('c-1.png'), load_image('c-2.png')];
       Spring.images1 = [load_image('purple.png'), pygame.transform.flip(load_image('purple.png'), 0, 1), pygame.transform.flip(load_image('purple.png'), 1, 0), pygame.transform.flip(load_image('purple.png'), 1, 1)];
       AirPlatform.images = airPlatformImages;
-      this.sky1 = load_image('sky1.png');
-      this.sky2 = load_image('sky2.png');
-      this.sky3 = load_image('sky3.png');
+      this.sky1 = load_image('sky-1.png');
+      this.sky2 = load_image('sky-2.png');
+      this.sky3 = load_image('sky-3.png');
       this.nextlevelsound = load_sound('next.wav');
       this.diesound = load_sound('die.wav');
       this.pausesound = load_sound('pause.wav');
@@ -172,25 +162,21 @@ export function game_module(rt: Runtime) {
       this.bg = this.sky1;
       try {
         this.level = new Level(this.lvl);
-      } catch {
+      } catch (e) {
+        if (!(e instanceof PygameError)) throw e; // only a missing level file ends the game
         yield* this.ending();
         return;
       }
       this.camera = new Camera(this.player, this.level.get_size()[1], this.lvl);
       this.frameone = true;
 
-      this.fontXS = pygame.font.Font(filepath('font.ttf'), 10);
-      this.fontS = pygame.font.Font(filepath('font.ttf'), 12);
       this.font = pygame.font.Font(filepath('font.ttf'), 16);
-      this.fontL = pygame.font.Font(filepath('font.ttf'), 24);
-      this.fontXL = pygame.font.Font(filepath('font.ttf'), 32);
-      this.fontXXL = pygame.font.Font(filepath('font.ttf'), 78);
       this.pauseren = this.font.render('                   PAUSED                   ', 1, [255, 255, 255], [25, 25, 128]);
-      this.winren = this.font.render('     quisseh is very happy to see mawia     ', 1, [255, 255, 255], [25, 25, 128]);
+      this.winren = this.font.render('          c is very happy to see m          ', 1, [255, 255, 255], [25, 25, 128]);
       this.running = 1;
       this.moveTimer = 15;
       yield* cutscene(this.screen, [
-        '', '', '', '', '', '', 'quisseh built mawia a house'], 'cutscene.png');
+        '', '', '', '', '', '', 'c built m a house'], 'cutscene.png');
       yield* cutscene(this.screen, [
         '', '', '', '', '', '', 'because he loves her'], 'cutscene.png');
       yield* cutscene(this.screen, [
@@ -198,17 +184,17 @@ export function game_module(rt: Runtime) {
       yield* cutscene(this.screen, [
         '', '', '', '', '', '', 'because he loves her'], 'cutscene.png');
       yield* cutscene(this.screen, [
-        '', '', '', '', '', '', 'quisseh suffers from', 'gastrointestinal issues'], 'cutscene.png');
+        '', '', '', '', '', '', 'c suffers from', 'gastrointestinal issues'], 'cutscene.png');
       yield* cutscene(this.screen, [
-        '', '', '', '', '', '', 'his tummy hurts too much', 'to bring mawia her card'], 'cutscene.png');
+        '', '', '', '', '', '', 'his stomach hurts too much', 'to bring m her card'], 'cutscene.png');
       yield* cutscene(this.screen, [
         '', '', '', '', '', '', 'he is currently in the attic', 'of the house'], 'cutscene.png');
       yield* cutscene(this.screen, [
-        '', '', '', '', '', '', 'mawia must climb to the attic', 'to receive her card'], 'cutscene.png');
+        '', '', '', '', '', '', 'm must climb to the attic', 'to receive her card'], 'cutscene.png');
       yield* this.main_loop();
     }
 
-    // game.py:131. Throws (pygame.error) when lvlN.png does not exist, after the sprites are cleared.
+    // game.py:131. Throws (pygame.error) when lvl-N.png does not exist, after the sprites are cleared.
     redo_level(): void {
       this.frame = 0;
       this.frameone = true;
@@ -272,15 +258,17 @@ export function game_module(rt: Runtime) {
       this.level = new Level(this.lvl);
       this.camera = new Camera(this.player, this.level.get_size()[1], this.lvl);
       if ([16, 18].includes(this.lvl)) this.player.disableMove();
+      this.moveTimer = 15; // every (re)start gets the full start freeze on levels 16 and 18
     }
 
-    // game.py:177. The bare except turns any failure into ending() and skips next.wav.
+    // game.py:177. A missing level file means the last level is done: ending(), no next.wav.
     *next_level(): Blocking {
       try {
         this.lvl += 1;
         this.redo_level();
         this.nextlevelsound.play();
-      } catch {
+      } catch (e) {
+        if (!(e instanceof PygameError)) throw e; // a program error must not look like a win
         yield* this.ending();
       }
     }
@@ -288,23 +276,24 @@ export function game_module(rt: Runtime) {
     // game.py:185. Sets running = 0; the caller's loop iteration still runs to the end.
     *ending(): Blocking {
       yield* cutscene(this.screen, [
-        '', '', '', '', '', '', 'the sight of mawia and her', 'beautiful face alleviated', 'his gastrointestinal discomfort'], 'cutscene.png');
+        '', '', '', '', '', '', 'the sight of m and her', 'beautiful face alleviated', 'his gastrointestinal discomfort'], 'cutscene.png');
       yield* cutscene(this.screen, [
-        '', '', '', '', '', '', 'quisseh finds the strength', 'to hand mawia her card'], 'cutscene.png');
+        '', '', '', '', '', '', 'c finds the strength', 'to hand m her card'], 'cutscene.png');
       yield* cutscene(this.screen, [
-        '', '', '', '', '', '', 'it reads..'], 'cutscene.png');
+        '', '', '', '', '', '', 'it reads,'], 'cutscene.png');
       yield* cutscene(this.screen, [
-        '', '', '', 'Thank you, Mawia!          ', '',
-        'But your card is in another',
-        'house!                     '], 'cutscene.png');
+        '', '', '', '', '', 'Thank you, M!', '',
+        'But your card is',
+        'in another house!'], 'cutscene.png');
       yield* cutscene(this.screen, [
-        '', '', '', '', '', '', ';)'], 'cutscene.png');
+        '', '', '', '', '', '', ';-)'], 'cutscene.png');
       this.running = 0;
     }
 
-    // game.py:200. The banner goes over the previous frame's buffer.
-    *paused(): Blocking {
-      if (this.frame < -10) {
+    // game.py:200. The banner goes over the previous frame's buffer. `force`
+    // (focus loss) skips the start-of-level guard. Esc leaves the level (not in the original).
+    *paused(force = false): Blocking {
+      if (force || this.frame < -10) {
         this.pausesound.play();
         for (;;) {
           this.screen.blit(this.pauseren, [320 - pyDiv(this.pauseren.get_width(), 2), 240]);
@@ -312,6 +301,10 @@ export function game_module(rt: Runtime) {
           const e = yield* pygame.event.wait();
           if (e.type === KEYDOWN && [K_RETURN, K_p].includes(e.key)) {
             this.pausesound.play();
+            return;
+          }
+          if (e.type === KEYDOWN && e.key === K_ESCAPE) {
+            this.running = 0;
             return;
           }
         }
@@ -327,12 +320,6 @@ export function game_module(rt: Runtime) {
 
     // game.py:215
     *main_loop(): Blocking {
-      // Debug hook mirroring tools/oracle/harness.py --start-level (not in the original).
-      if (rt.startLevel !== null && !rt.startLevelHooked) {
-        rt.startLevelHooked = true;
-        this.lvl = rt.startLevel;
-        this.redo_level();
-      }
       while (this.running) {
         if (!this.running) {
           return;
@@ -430,6 +417,10 @@ export function game_module(rt: Runtime) {
               yield* this.paused();
             }
           }
+        }
+        // The game pauses when the page loses keyboard focus (not in the original).
+        if (!rt.hasFocus && this.running) {
+          yield* this.paused(true);
         }
         pygame.event.pump();
 

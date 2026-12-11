@@ -241,31 +241,6 @@ export function flip(src: Surface, xflip: boolean | number, yflip: boolean | num
   return new Surface(w, h, src.kind, out);
 }
 
-/** pygame.image.tostring(surf, 'RGB'). */
-export function toRGB(s: Surface): Uint8Array {
-  const out = new Uint8Array(s.w * s.h * 3);
-  for (let i = 0, o = 0; i < s.px.length; i++, o += 3) {
-    const p = s.px[i];
-    out[o] = (p >>> 16) & 255;
-    out[o + 1] = (p >>> 8) & 255;
-    out[o + 2] = p & 255;
-  }
-  return out;
-}
-
-/** pygame.image.tostring(surf, 'RGBA') for 'alpha' surfaces (image.c). */
-export function toRGBA(s: Surface): Uint8Array {
-  const out = new Uint8Array(s.w * s.h * 4);
-  for (let i = 0, o = 0; i < s.px.length; i++, o += 4) {
-    const p = s.px[i];
-    out[o] = (p >>> 16) & 255;
-    out[o + 1] = (p >>> 8) & 255;
-    out[o + 2] = p & 255;
-    out[o + 3] = s.kind === 'opaque' ? 255 : p >>> 24;
-  }
-  return out;
-}
-
 /** Build a surface from RGBA bytes (as stored in the text atlas / fixtures). */
 export function fromRGBA(w: number, h: number, rgba: Uint8Array, kind: SurfaceKind): Surface {
   const px = new Uint32Array(w * h);

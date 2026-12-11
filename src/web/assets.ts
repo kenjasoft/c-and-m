@@ -7,10 +7,10 @@ import type { Surface } from '../engine/surface.ts';
 
 export const PNG_FILES = [
   'clear.png', 'credits.png', 'cutscene.png', 'green.png', 'grey.png', 'heart.png', 'help.png',
-  'lvl1.png', 'lvl2.png', 'lvl3.png', 'lvl4.png', 'lvl5.png', 'lvl6.png', 'lvl7.png', 'lvl8.png', 'lvl9.png',
-  'lvl10.png', 'lvl11.png', 'lvl12.png', 'lvl13.png', 'lvl14.png', 'lvl15.png', 'lvl16.png', 'lvl17.png', 'lvl18.png',
-  'mawia-jump.png', 'mawia-run1.png', 'mawia-run2.png', 'mawia-stand.png', 'orange.png', 'purple.png',
-  'quisseh1.png', 'quisseh2.png', 'quissehmawia.png', 'red.png', 'sky1.png', 'sky2.png', 'sky3.png',
+  'lvl-1.png', 'lvl-2.png', 'lvl-3.png', 'lvl-4.png', 'lvl-5.png', 'lvl-6.png', 'lvl-7.png', 'lvl-8.png', 'lvl-9.png',
+  'lvl-10.png', 'lvl-11.png', 'lvl-12.png', 'lvl-13.png', 'lvl-14.png', 'lvl-15.png', 'lvl-16.png', 'lvl-17.png', 'lvl-18.png',
+  'm-jump.png', 'm-run-1.png', 'm-run-2.png', 'm-stand.png', 'orange.png', 'purple.png',
+  'c-1.png', 'c-2.png', 'c-and-m.png', 'red.png', 'sky-1.png', 'sky-2.png', 'sky-3.png',
   'title.png', 'yellow.png',
 ];
 export const WAV_FILES = ['die.wav', 'jump.wav', 'next.wav', 'pause.wav', 'select.wav', 'spring.wav', 'squish.wav', 'start.wav'];
@@ -52,7 +52,7 @@ export class BrowserAssets implements AssetSource {
     return s;
   }
 
-  /** A missing file throws, like a failed open (lvl19.png → ending()). */
+  /** A missing file throws, like a failed open (lvl-19.png → ending()). */
   file(name: string): Uint8Array {
     const b = this.files.get(name);
     if (!b) throw new Error(`No such file: ${name}`);

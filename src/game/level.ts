@@ -13,9 +13,9 @@ export function level_module(rt: Runtime) {
     x: number;
     y: number;
 
-    // level.py:7. A missing lvlN.png raises pygame.error (caught by next_level's bare except).
+    // level.py:7. A missing lvl-N.png raises pygame.error (caught by next_level's bare except).
     constructor(lvl = 1) {
-      this.level = pygame.image.load(filepath(`lvl${lvl}.png`)).convert_alpha();
+      this.level = pygame.image.load(filepath(`lvl-${lvl}.png`)).convert_alpha();
       this.x = 0;
       this.y = 0;
       const height = this.level.get_height();
@@ -62,15 +62,6 @@ export function level_module(rt: Runtime) {
             new Spring([this.x * 32, this.y * 32]);
           }
         }
-      }
-    }
-
-    // level.py:42 (never called by the game)
-    get_at(dx: number, dy: number): [number, number, number, number] | undefined {
-      try {
-        return this.level.get_at(this.x + dx, this.y + dy);
-      } catch {
-        return undefined;
       }
     }
 

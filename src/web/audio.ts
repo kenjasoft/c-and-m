@@ -1,18 +1,14 @@
-// Web Audio backend for the engine mixer. SDL_mixer 1.2.8: 8 channels; a play
-// takes the first free channel, and is dropped when all 8 are busy
-// (FINDINGS.md "Audio"). Volume 0.5 = Mix_VolumeChunk 64/128.
+// Web Audio backend for the engine mixer. SDL_mixer 1.2.8 rules: 8 channels; a
+// play takes the first free channel, and is dropped when all 8 are busy.
+// A sound starts at once (the frame that triggers it is on screen within one
+// display frame). Volume 0.5 = Mix_VolumeChunk 64/128.
 import type { MixerBackend } from '../engine/mixer.ts';
 
 const CHANNELS = 8;
-/** Output latency added to every start, so a sound triggered inside a catch-up batch keeps its spacing. */
-const LEAD = 0.03;
 
 export class WebAudioMixer implements MixerBackend {
   private readonly busyUntil = new Float64Array(CHANNELS);
   private readonly sources = new Set<AudioBufferSourceNode>();
-  /** Virtual time (ms) that maps to `ctx.currentTime + LEAD` for the current batch. */
-  private batchVt = 0;
-  private batchCtx = 0;
 
   constructor(private readonly ctx: AudioContext, private readonly buffers: Map<string, AudioBuffer>) {}
 
@@ -24,22 +20,18 @@ export class WebAudioMixer implements MixerBackend {
     return new WebAudioMixer(ctx, buffers);
   }
 
-  /** Call before running the game up to `vt`: sounds at vt play LEAD seconds from now. */
-  beginBatch(vt: number): void {
-    this.batchVt = vt;
-    this.batchCtx = this.ctx.currentTime + LEAD;
-  }
-
-  play(name: string, volume: number, vtime: number): void {
+  play(name: string, volume: number): void {
+    // A suspended context (no user gesture yet) would play the sound late, so drop it.
+    if (this.ctx.state !== 'running') return;
     const buf = this.buffers.get(name);
     if (!buf) return;
-    const when = Math.max(this.ctx.currentTime, this.batchCtx + (vtime - this.batchVt) / 1000);
+    const now = this.ctx.currentTime;
     let ch = -1;
     for (let i = 0; i < CHANNELS; i++) {
-      if (this.busyUntil[i] <= when) { ch = i; break; }
+      if (this.busyUntil[i] <= now) { ch = i; break; }
     }
-    if (ch < 0) return; // Mix_PlayChannel(-1): no free channel → dropped
-    this.busyUntil[ch] = when + buf.duration;
+    if (ch < 0) return; // no free channel → dropped
+    this.busyUntil[ch] = now + buf.duration;
     const src = this.ctx.createBufferSource();
     src.buffer = buf;
     const gain = this.ctx.createGain();
@@ -47,7 +39,7 @@ export class WebAudioMixer implements MixerBackend {
     src.connect(gain).connect(this.ctx.destination);
     src.onended = () => this.sources.delete(src);
     this.sources.add(src);
-    src.start(when);
+    src.start();
   }
 
   stopAll(): void {

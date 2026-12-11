@@ -13,11 +13,11 @@ export function main_module(rt: Runtime) {
     // os.environ["SDL_VIDEO_CENTERED"] = "1" — window placement; the page centers the canvas.
     pygame.mixer.pre_init(44100, -16, 2, 1024);
     pygame.init();
-    pygame.display.set_caption('quisseh&mawia');
+    pygame.display.set_caption('c&m');
     pygame.mouse.set_visible(false);
     pygame.event.set_allowed(null);
     const screen = pygame.display.set_mode([640, 480], BLEND_RGB_ADD);
-    pygame.display.set_icon(pygame.image.load(content.filepath('quissehmawia.png')).convert_alpha());
+    pygame.display.set_icon(pygame.image.load(content.filepath('c-and-m.png')).convert_alpha());
     screen.set_alpha(255, RLEACCEL);
     yield* new TitleScreen().__init__(screen);
   }
