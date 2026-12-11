@@ -1,1 +1,0 @@
-j1 r20 L1 R13 r30 R4 L9 r18 R4 r20 R5 r9 R42 l6 j19 r17 R17 r20 R3
