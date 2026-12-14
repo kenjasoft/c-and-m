@@ -7,13 +7,12 @@ export function level_module(rt: Runtime) {
   const { filepath } = rt.content;
   const { Platform, AirPlatform, Finish, Spring } = rt.sprites;
 
-  // level.py:5
   class Level {
     level: Surface;
     x: number;
     y: number;
 
-    // level.py:7. A missing lvl-N.png raises pygame.error (caught by next_level's bare except).
+    // A missing lvl-N.png raises pygame.error (caught by next_level's bare except).
     constructor(lvl = 1) {
       this.level = pygame.image.load(filepath(`lvl-${lvl}.png`)).convert_alpha();
       this.x = 0;
@@ -65,7 +64,6 @@ export function level_module(rt: Runtime) {
       }
     }
 
-    // level.py:48
     get_size(): [number, number] {
       return [this.level.get_size()[0] * 32, this.level.get_size()[1] * 32];
     }

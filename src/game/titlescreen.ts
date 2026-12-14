@@ -12,12 +12,10 @@ export function titlescreen_module(rt: Runtime) {
   const { Menu } = rt.menu;
   const { filepath } = rt.content;
 
-  // titlescreen.py:9
   function* RunGame(screen: Surface): Blocking {
     yield* new Game().__init__(screen);
   }
 
-  // titlescreen.py:12
   function* Help(screen: Surface): Blocking {
     yield* cutscene(screen, ['',
       '',
@@ -38,7 +36,6 @@ export function titlescreen_module(rt: Runtime) {
       '                         quit: esc  '], 'help.png');
   }
 
-  // titlescreen.py:31
   function* Credits(screen: Surface): Blocking {
     yield* cutscene(screen, ['',
       '',
@@ -59,7 +56,6 @@ export function titlescreen_module(rt: Runtime) {
       '<3                               '], 'credits.png');
   }
 
-  // titlescreen.py:50
   class TitleScreen {
     declare screen: Surface;
     declare menu: MenuT;
@@ -78,7 +74,7 @@ export function titlescreen_module(rt: Runtime) {
     declare keyblock: boolean;
     declare clock: Clock;
 
-    // titlescreen.py:52. `TitleScreen(screen)` is `yield* new TitleScreen().__init__(screen)`.
+    // `TitleScreen(screen)` is `yield* new TitleScreen().__init__(screen)`.
     *__init__(screen: Surface): Blocking {
       this.screen = screen;
       this.menu = new Menu(['start', () => RunGame(screen)], ['help', () => Help(screen)], ['credits', () => Credits(screen)], ['quit', sys.exit]);
@@ -86,7 +82,7 @@ export function titlescreen_module(rt: Runtime) {
       this.menu.set_normal_color([128, 128, 128]);
       this.menu.set_font(pygame.font.Font(filepath('font.ttf'), 16));
       this.bg = load_image('title.png');
-      // The next three use antialias 0 in the exe (FINDINGS.md "Exe vs src").
+      // The next three use antialias 0 in the exe.
       this.fontZ1 = pygame.font.Font(filepath('font.ttf'), 24).render('c', 0, [25, 25, 128]);
       this.fontZ2 = pygame.font.Font(filepath('font.ttf'), 72).render('&', 0, [25, 25, 128]);
       this.fontZ3 = pygame.font.Font(filepath('font.ttf'), 24).render('m', 0, [25, 25, 128]);
@@ -108,7 +104,6 @@ export function titlescreen_module(rt: Runtime) {
       yield* this.main_loop();
     }
 
-    // titlescreen.py:82
     *main_loop(): Blocking {
       for (;;) {
         yield* this.clock.tick(60);
@@ -160,7 +155,7 @@ export function titlescreen_module(rt: Runtime) {
           this.screen.blit(this.fontZ3, [475, 123]);
         }
         if (this.keyblock === false && this.zcount >= 240) {
-          pygame.event.set_allowed([QUIT, KEYDOWN, KEYUP]); // pumps and drains (FINDINGS.md "Input")
+          pygame.event.set_allowed([QUIT, KEYDOWN, KEYUP]); // pumps and drains
           this.keyblock = true;
         }
 

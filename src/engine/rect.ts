@@ -1,4 +1,4 @@
-// pygame 1.9.1 Rect (refsrc/pygame-1.9.1release/src/rect.c). Fields are C ints.
+// pygame 1.9.1 Rect (pygame 1.9.1 src/rect.c). Fields are C ints.
 // Every value written goes through `toInt` (IntFromObj: truncation toward zero).
 import { pyInt } from './pymath.ts';
 

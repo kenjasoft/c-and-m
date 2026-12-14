@@ -10,7 +10,6 @@ export function cutscene_module(rt: Runtime) {
   const pygame = rt.pg;
   const { filepath, load_image, load_sound } = rt.content;
 
-  // cutscene.py:6
   function* cutscene(screen: Surface, text: readonly string[], img: string | null): Blocking {
     const pausesound = load_sound('pause.wav');
     const font = pygame.font.Font(filepath('font.ttf'), 16);
@@ -25,7 +24,7 @@ export function cutscene_module(rt: Runtime) {
     let y = 0;
     for (const line of text) {
       if (line === 'credits') {
-        const ren = titleFont.render(line, 0, [25, 25, 128]); // antialias 0 in the exe (FINDINGS "Exe vs src")
+        const ren = titleFont.render(line, 0, [25, 25, 128]); // antialias 0 in the exe
         image.blit(ren, [65, y * (font.get_height() + 3)]);
       } else if (line === 'help') {
         const ren = titleFont.render(line, 0, [25, 25, 128]); // antialias 0 in the exe

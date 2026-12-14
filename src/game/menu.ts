@@ -15,7 +15,6 @@ export function menu_module(rt: Runtime) {
   const pygame = rt.pg;
   const { filepath, load_sound } = rt.content;
 
-  // menu.py:4
   class Menu {
     options: readonly MenuOption[];
     x: number;
@@ -29,7 +28,6 @@ export function menu_module(rt: Runtime) {
     hcolor: Color;
     height: number;
 
-    // menu.py:6
     constructor(...options: MenuOption[]) {
       this.options = options;
       this.x = 0;
@@ -51,7 +49,6 @@ export function menu_module(rt: Runtime) {
       }
     }
 
-    // menu.py:24
     draw(surface: Surface): void {
       let i = 0;
       for (const o of this.options) {
@@ -71,7 +68,7 @@ export function menu_module(rt: Runtime) {
       }
     }
 
-    // menu.py:38. A callback runs inside this loop (the whole Game runs here);
+    // A callback runs inside this loop (the whole Game runs here);
     // the remaining events of the list are processed after it returns.
     *update(events: readonly PgEvent[]): Blocking {
       for (const e of events) {
@@ -101,28 +98,23 @@ export function menu_module(rt: Runtime) {
       }
     }
 
-    // menu.py:55
     set_pos(x: number, y: number): void {
       this.x = x;
       this.y = y;
     }
 
-    // menu.py:59
     set_font(font: Font): void {
       this.font = font;
     }
 
-    // menu.py:62
     set_highlight_color(color: Color): void {
       this.hcolor = color;
     }
 
-    // menu.py:65
     set_normal_color(color: Color): void {
       this.color = color;
     }
 
-    // menu.py:68
     center_at(x: number, y: number): void {
       this.x = x - pyDiv(this.width, 2);
       this.y = y - pyDiv(this.height, 2);

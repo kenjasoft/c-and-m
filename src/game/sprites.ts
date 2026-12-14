@@ -18,15 +18,14 @@ export function sprites_module(rt: Runtime) {
   const random = rt.random;
   const { load_sound } = rt.content;
 
-  const TOP_SIDE = 0; // sprites.py:6
+  const TOP_SIDE = 0;
   const BOTTOM_SIDE = 2;
   const LEFT_SIDE = 3;
   const RIGHT_SIDE = 1;
-  // sprites.py:10. Module global: only Player.update changes it. It survives deaths,
+  // Module global: only Player.update changes it. It survives deaths,
   // levels and new games, and resets only on relaunch (a new Runtime).
   let frame = 0;
 
-  // sprites.py:12
   function speed_to_side(dx: number, dy: number): Side {
     if (Math.abs(dx) > Math.abs(dy)) {
       dy = 0;
@@ -46,9 +45,8 @@ export function sprites_module(rt: Runtime) {
     }
   }
 
-  // sprites.py:28
   class Collidable extends Sprite {
-    /** Class attribute `X.groups`, assigned by Game.__init__ (game.py:84-88). */
+    /** Class attribute `X.groups`, assigned by Game.__init__. */
     declare static groups: readonly OrderedUpdates[];
     declare collision_groups: OrderedUpdates[];
 
@@ -57,20 +55,17 @@ export function sprites_module(rt: Runtime) {
       return (this.constructor as typeof Collidable).groups;
     }
 
-    // sprites.py:30
     constructor(...groups: GroupArg[]) {
       super(groups); // pygame.sprite.Sprite.__init__(self, groups)
       this.collision_groups = [];
     }
 
-    // sprites.py:36
     collide(group: OrderedUpdates): void {
       if (!this.collision_groups.includes(group)) {
         this.collision_groups.push(group);
       }
     }
 
-    // sprites.py:40
     move(dx: number, dy: number): void {
       if (dx !== 0) {
         this.__move(dx, 0);
@@ -80,7 +75,6 @@ export function sprites_module(rt: Runtime) {
       }
     }
 
-    // sprites.py:50
     clamp_off(sprite: Collidable, side: Side): void {
       if (side === TOP_SIDE) {
         this.rect.top = sprite.rect.bottom;
@@ -96,7 +90,6 @@ export function sprites_module(rt: Runtime) {
       }
     }
 
-    // sprites.py:60
     private __move(dx: number, dy: number): void {
       this.rect.move_ip(dx, dy);
       const side = speed_to_side(dx, dy);
@@ -110,15 +103,13 @@ export function sprites_module(rt: Runtime) {
       }
     }
 
-    // sprites.py:72
     on_collision(side: Side, sprite: Collidable, _group: OrderedUpdates): void {
       this.clamp_off(sprite, side);
     }
   }
 
-  // sprites.py:78
   class Player extends Collidable {
-    // Class attributes assigned by Game.__init__ (game.py:65-67).
+    // Class attributes assigned by Game.__init__.
     declare static right_images: Surface[];
     declare static right_jump: Surface;
     declare static walk_right_images: Surface[];
@@ -137,7 +128,6 @@ export function sprites_module(rt: Runtime) {
     declare springing: boolean;
     declare ongrass: boolean;
 
-    // sprites.py:80
     constructor(pos: Pos) {
       super(groupsOf(new.target)); // Collidable.__init__(self, self.groups)
       this.springsound = load_sound('spring.wav');
@@ -163,7 +153,6 @@ export function sprites_module(rt: Runtime) {
       this.ongrass = false;
     }
 
-    // sprites.py:106
     override on_collision(side: Side, sprite: Collidable, _group: OrderedUpdates): void {
       this.clamp_off(sprite, side);
       if (side === TOP_SIDE) {
@@ -207,7 +196,6 @@ export function sprites_module(rt: Runtime) {
       }
     }
 
-    // sprites.py:138
     jump(): void {
       if (!this.jumping) {
         this.jumpsound.play();
@@ -217,17 +205,14 @@ export function sprites_module(rt: Runtime) {
       }
     }
 
-    // sprites.py:147
     disableMove(): void {
       this.speed = 0;
     }
 
-    // sprites.py:150
     enableMove(): void {
       this.speed = 3;
     }
 
-    // sprites.py:153
     override update(): void {
       frame += 1;
       this.dx = 0;
@@ -278,9 +263,8 @@ export function sprites_module(rt: Runtime) {
     }
   }
 
-  // sprites.py:197 (+2 in the exe line table)
   class Platform extends Collidable {
-    // Class attributes assigned by Game.__init__ (game.py:68-72).
+    // Class attributes assigned by Game.__init__.
     declare static greyimages: Surface[];
     declare static orangeimages: Surface[];
     declare static greenimages: Surface[];
@@ -296,7 +280,6 @@ export function sprites_module(rt: Runtime) {
     declare factor: number;
     declare greenonce: boolean;
 
-    // sprites.py:199
     constructor(pos: Pos, type: string) {
       super(groupsOf(new.target)); // Collidable.__init__(self, self.groups)
       this.squishsound = load_sound('squish.wav');
@@ -329,7 +312,6 @@ export function sprites_module(rt: Runtime) {
       }
     }
 
-    // sprites.py:225
     override update(): void {
       this.rect = this.image.get_rect({ topleft: this.pos });
       if (this.colliding === true) {
@@ -352,13 +334,11 @@ export function sprites_module(rt: Runtime) {
     }
   }
 
-  // sprites.py:241
   class AirPlatform extends Collidable {
-    /** Class attribute assigned by Game.__init__ (game.py:76). */
+    /** Class attribute assigned by Game.__init__. */
     declare static images: Surface[];
     declare is_inside: boolean;
 
-    // sprites.py:243
     constructor(pos: Pos) {
       super(groupsOf(new.target)); // Collidable.__init__(self, self.groups)
       this.image = AirPlatform.images[random.randint(0, 3)];
@@ -366,7 +346,6 @@ export function sprites_module(rt: Runtime) {
       this.is_inside = false;
     }
 
-    // sprites.py:249
     override update(): void {
       if (this.is_inside === true) {
         this.image = AirPlatform.images[random.randint(0, 3)];
@@ -374,14 +353,12 @@ export function sprites_module(rt: Runtime) {
     }
   }
 
-  // sprites.py:253
   class Spring extends Collidable {
-    /** Class attribute assigned by Game.__init__ (game.py:75). */
+    /** Class attribute assigned by Game.__init__. */
     declare static images1: Surface[];
     declare pos: Pos;
     declare spring_time: number;
 
-    // sprites.py:255
     constructor(pos: Pos) {
       super(groupsOf(new.target)); // Collidable.__init__(self, self.groups)
       this.pos = pos;
@@ -390,7 +367,6 @@ export function sprites_module(rt: Runtime) {
       this.rect = this.image.get_rect({ topleft: this.pos });
     }
 
-    // sprites.py:262
     override update(): void {
       this.rect = this.image.get_rect({ topleft: this.pos });
       if (this.spring_time > 0) {
@@ -405,19 +381,16 @@ export function sprites_module(rt: Runtime) {
     }
   }
 
-  // sprites.py:272
   class Finish extends Collidable {
-    /** Class attribute assigned by Game.__init__ (game.py:74). */
+    /** Class attribute assigned by Game.__init__. */
     declare static images: Surface[];
 
-    // sprites.py:274
     constructor(pos: Pos) {
       super(groupsOf(new.target)); // Collidable.__init__(self, self.groups)
       this.image = Finish.images[0];
       this.rect = this.image.get_rect({ topleft: pos });
     }
 
-    // sprites.py:279
     override update(): void {
       this.image = Finish.images[pyMod(pyDiv(frame, 12), 2)];
     }

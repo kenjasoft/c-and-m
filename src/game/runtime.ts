@@ -1,6 +1,6 @@
 // One launch of the game. Every Python module is a factory that runs once per
 // Runtime, so module globals (sprites.frame) and class attributes
-// (Player.groups, Platform.greyimages, ...) reset on relaunch (PLAN.md Phase 3).
+// (Player.groups, Platform.greyimages, ...) reset on relaunch.
 // No DOM access here.
 import type { MixerBackend } from '../engine/mixer.ts';
 import { PG, type AssetSource } from '../engine/pg.ts';

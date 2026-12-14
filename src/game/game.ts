@@ -22,12 +22,10 @@ export function game_module(rt: Runtime) {
   const { Player, Platform, Finish, Spring, AirPlatform } = rt.sprites;
   const { Level } = rt.level;
 
-  // game.py:10
   function RelRect(actor: Collidable, camera: Camera): Rect {
     return new Rect(actor.rect.x, actor.rect.y - camera.rect.y, actor.rect.w, actor.rect.h);
   }
 
-  // game.py:13
   class Camera {
     player: PlayerT;
     rect: Rect;
@@ -35,7 +33,6 @@ export function game_module(rt: Runtime) {
     level: number;
     frame: number;
 
-    // game.py:14
     constructor(player: PlayerT, height: number, lvl: number) {
       this.player = player;
       this.rect = pygame.display.get_surface().get_rect();
@@ -45,7 +42,6 @@ export function game_module(rt: Runtime) {
       this.frame = 0;
     }
 
-    // game.py:22
     update(): void {
       if ([6, 14].includes(this.level)) {
         this.rect.centery -= 1;
@@ -72,7 +68,7 @@ export function game_module(rt: Runtime) {
       this.frame += 1;
     }
 
-    // game.py:43. Players draw first; every other sprite draws over them.
+    // Players draw first; every other sprite draws over them.
     draw_sprites(surf: Surface, players: OrderedUpdates, sprites: OrderedUpdates): void {
       for (const s of players as Iterable<Collidable>) {
         if (s.rect.colliderect(this.rect)) {
@@ -89,7 +85,6 @@ export function game_module(rt: Runtime) {
     }
   }
 
-  // game.py:53
   class Game {
     declare screen: Surface;
     declare sprites: OrderedUpdates;
@@ -119,7 +114,7 @@ export function game_module(rt: Runtime) {
     declare running: number;
     declare moveTimer: number;
 
-    // game.py:54. `Game(screen)` is `yield* new Game().__init__(screen)`.
+    // `Game(screen)` is `yield* new Game().__init__(screen)`.
     *__init__(screen: Surface): Blocking {
       this.screen = screen;
       this.sprites = new OrderedUpdates();
@@ -194,7 +189,7 @@ export function game_module(rt: Runtime) {
       yield* this.main_loop();
     }
 
-    // game.py:131. Throws (pygame.error) when lvl-N.png does not exist, after the sprites are cleared.
+    // Throws (pygame.error) when lvl-N.png does not exist, after the sprites are cleared.
     redo_level(): void {
       this.frame = 0;
       this.frameone = true;
@@ -261,7 +256,7 @@ export function game_module(rt: Runtime) {
       this.moveTimer = 15; // every (re)start gets the full start freeze on levels 16 and 18
     }
 
-    // game.py:177. A missing level file means the last level is done: ending(), no next.wav.
+    // A missing level file means the last level is done: ending(), no next.wav.
     *next_level(): Blocking {
       try {
         this.lvl += 1;
@@ -273,7 +268,7 @@ export function game_module(rt: Runtime) {
       }
     }
 
-    // game.py:185. Sets running = 0; the caller's loop iteration still runs to the end.
+    // Sets running = 0; the caller's loop iteration still runs to the end.
     *ending(): Blocking {
       yield* cutscene(this.screen, [
         '', '', '', '', '', '', 'the sight of m and her', 'beautiful face alleviated', 'his gastrointestinal discomfort'], 'cutscene.png');
@@ -290,7 +285,7 @@ export function game_module(rt: Runtime) {
       this.running = 0;
     }
 
-    // game.py:200. The banner goes over the previous frame's buffer. `force`
+    // The banner goes over the previous frame's buffer. `force`
     // (focus loss) skips the start-of-level guard. Esc leaves the level (not in the original).
     *paused(force = false): Blocking {
       if (force || this.frame < -10) {
@@ -311,14 +306,12 @@ export function game_module(rt: Runtime) {
       }
     }
 
-    // game.py:211
     clear_sprites(): void {
       for (const s of this.sprites) {
         s.kill(); // pygame.sprite.Sprite.kill(s)
       }
     }
 
-    // game.py:215
     *main_loop(): Blocking {
       while (this.running) {
         if (!this.running) {

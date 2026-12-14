@@ -1,5 +1,5 @@
 // pygame.image.load(path).convert_alpha() with SDL_image 1.2.6 + libpng semantics
-// (refsrc/SDL_image-1.2.6/IMG_png.c:330-420, SDL_video.c:936-981 SDL_DisplayFormatAlpha).
+// (SDL_image 1.2.6 IMG_png.c:330-420, SDL 1.2.13 SDL_video.c:936-981 SDL_DisplayFormatAlpha).
 //
 // Result: an ARGB8888 'alpha' surface.
 //   - Palette PNG whose tRNS has exactly one 0 entry and all others 255 →

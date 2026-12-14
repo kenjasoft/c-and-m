@@ -1,7 +1,7 @@
 // Software surfaces with SDL 1.2.13 / pygame 1.9.1 blit semantics.
 // Pixels are Uint32 0xAARRGGBB (SDL ARGB8888 / XRGB8888 layout).
 //
-// Kinds (see FINDINGS.md "Blitting", "Images", "Correction: blits onto cutscene images"):
+// Kinds:
 //   alpha  ARGB8888 + SRCALPHA (convert_alpha images, Blended text)
 //   key    colorkey surface; the key pixels are those whose alpha byte is 0
 //          (Solid text, the "" text). Other pixels have alpha byte 255.
@@ -16,7 +16,7 @@ export class Surface {
   readonly px: Uint32Array;
   readonly kind: SurfaceKind;
   /**
-   * Performance cache (PLAN.md rule 9: same output). `ver` counts mutations made
+   * Performance cache (same output). `ver` counts mutations made
    * through blit() and fill(); px must not be written any other way after the
    * surface is first used as a blit source.
    */
@@ -44,7 +44,7 @@ export class Surface {
 
   /**
    * set_alpha(value, flags): surface alpha only affects blits FROM this surface.
-   * The game calls it on the screen, which is never a blit source (FINDINGS.md "Blitting").
+   * The game calls it on the screen, which is never a blit source.
    */
   set_alpha(_value: number, _flags = 0): void {}
 
@@ -241,7 +241,7 @@ export function flip(src: Surface, xflip: boolean | number, yflip: boolean | num
   return new Surface(w, h, src.kind, out);
 }
 
-/** Build a surface from RGBA bytes (as stored in the text atlas / fixtures). */
+/** Build a surface from RGBA bytes (as stored in the text atlas). */
 export function fromRGBA(w: number, h: number, rgba: Uint8Array, kind: SurfaceKind): Surface {
   const px = new Uint32Array(w * h);
   for (let i = 0, o = 0; i < px.length; i++, o += 4) {

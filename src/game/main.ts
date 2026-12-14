@@ -8,7 +8,6 @@ export function main_module(rt: Runtime) {
   const { TitleScreen } = rt.titlescreen;
   const content = rt.content;
 
-  // main.py:5
   function* main(): Blocking {
     // os.environ["SDL_VIDEO_CENTERED"] = "1" — window placement; the page centers the canvas.
     pygame.mixer.pre_init(44100, -16, 2, 1024);

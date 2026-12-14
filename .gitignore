@@ -1,9 +1,4 @@
-reference
 .claude/
 node_modules/
 /dist/
-test-results/
-playwright-report/
-/oracle-out/
-*.pyc
-.DS_store
+.DS_Store
